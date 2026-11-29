@@ -1,0 +1,59 @@
+# Recupere les sources 0.39 depuis le depot et applique les correctifs cibles sur la
+# copie 0.38 du staging. Idempotent : relancable sans effet de bord.
+$ErrorActionPreference='Stop'
+$branch='ccr-8e8be66f-okv6pj'
+$raw="https://raw.githubusercontent.com/sncbewolf-hub/Agent-mobile-gestion-/$branch"
+$dst='D:\BEWOLF_TANIERE\work\atlas-mobile\staging\agent-local-039'
+if(!(Test-Path $dst)){ throw "Staging absent : $dst" }
+New-Item -ItemType Directory -Force "$dst\tests" | Out-Null
+
+$files=@(
+ @('app/AndroidManifest.xml','AndroidManifest.xml'),
+ @('app/build.ps1','build.ps1'),
+ @('tests/WatchLogicTest.java','tests\WatchLogicTest.java'),
+ @('app/src/corp/bewolf/atlasmobile/WatchLogic.java','src\corp\bewolf\atlasmobile\WatchLogic.java'),
+ @('app/src/corp/bewolf/atlasmobile/WatchStore.java','src\corp\bewolf\atlasmobile\WatchStore.java'),
+ @('app/src/corp/bewolf/atlasmobile/WatchListener.java','src\corp\bewolf\atlasmobile\WatchListener.java'),
+ @('app/src/corp/bewolf/atlasmobile/SmsWatcher.java','src\corp\bewolf\atlasmobile\SmsWatcher.java'),
+ @('app/src/corp/bewolf/atlasmobile/WatchAgent.java','src\corp\bewolf\atlasmobile\WatchAgent.java'),
+ @('app/src/corp/bewolf/atlasmobile/ConfirmReceiver.java','src\corp\bewolf\atlasmobile\ConfirmReceiver.java'),
+ @('app/src/corp/bewolf/atlasmobile/WatchActivity.java','src\corp\bewolf\atlasmobile\WatchActivity.java')
+)
+foreach($f in $files){
+  $url="$raw/"+$f[0]; $out=Join-Path $dst $f[1]
+  $response=Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 30
+  if($response.StatusCode -ne 200){ throw "Telechargement refuse : $url" }
+  [System.IO.File]::WriteAllText($out,$response.Content,(New-Object System.Text.UTF8Encoding $false))
+  Write-Output ("recupere {0,-52} {1,6} octets" -f $f[1],$response.Content.Length)
+}
+
+# --- correctifs cibles sur GatewayService.java (copie 0.38) ---
+$path=Join-Path $dst 'src\corp\bewolf\atlasmobile\GatewayService.java'
+$backup="$path.before-039"
+if(!(Test-Path $backup)){ Copy-Item $path $backup }
+$text=[System.IO.File]::ReadAllText($backup)
+
+$patches=@(
+ @('version annoncee','"0.38-live-rotation"','"0.39-agent-local"'),
+ @('resultat network capturable','return new JSONObject().put("wifi",lp==null?"absent":lp.toString())','JSONObject answer=new JSONObject().put("wifi",lp==null?"absent":lp.toString())'),
+ @('fusion de la reponse agent',".put(`"video_authorizations`",VideoAutomation.confirmations);}",".put(`"video_authorizations`",VideoAutomation.confirmations);`n            JSONObject agent=WatchAgent.handle(this,p);`n            if(agent!=null)answer.put(`"agent`",agent);`n            return answer;}"),
+ @('champ de reprise','volatile boolean alive=false,screen=false;',"volatile boolean alive=false,screen=false;`n    volatile boolean resumePending=true;"),
+ @('marque de reprise reseau','void markDisconnected(){',"void markDisconnected(){`n        resumePending=true;"),
+ @('tick agent dans la boucle','JSONObject c=r.optJSONObject("command");',"WatchAgent.tick(this,resumePending);resumePending=false;`n                JSONObject c=r.optJSONObject(`"command`");")
+)
+foreach($p in $patches){
+  $count=([regex]::Matches($text,[regex]::Escape($p[1]))).Count
+  if($count -lt 1){ throw ("Ancre introuvable pour le correctif : "+$p[0]) }
+  $text=$text.Replace($p[1],$p[2])
+  Write-Output ("correctif {0,-28} {1} occurrence(s)" -f $p[0],$count)
+}
+[System.IO.File]::WriteAllText($path,$text,(New-Object System.Text.UTF8Encoding $false))
+
+# --- verifications apres correctifs ---
+$final=[System.IO.File]::ReadAllText($path)
+$expected=@('"0.39-agent-local"','JSONObject answer=new JSONObject()','WatchAgent.handle(this,p)',
+            'WatchAgent.tick(this,resumePending)','volatile boolean resumePending=true;','return answer;}')
+foreach($e in $expected){ if($final.IndexOf($e) -lt 0){ throw "Verification echouee : $e absent" } }
+if($final.IndexOf('0.38-live-rotation') -ge 0){ throw 'Version 0.38 encore annoncee' }
+Write-Output 'GatewayService.java : 6 correctifs appliques et verifies'
+Write-Output ('reference 0.38 conservee : '+$backup)
