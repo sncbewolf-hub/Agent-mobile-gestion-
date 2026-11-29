@@ -367,3 +367,20 @@ toutes cote Outlook ou Hotmail, non verifiables depuis la passerelle sans lire d
 2. le mail est classe en courrier indesirable par Hotmail ;
 3. le compte n'est pas ajoute ou pas synchronise dans Outlook sur le Pixel ;
 4. notifications desactivees pour ce compte, ou arriere-plan restreint par la batterie.
+
+## Suite du 29/11/2026 : cause Outlook et troisieme retest
+
+- Lu dans Outlook sur le Pixel : bandeau « Recevez des notifications pour tous les courriers. »,
+  reglage courant « Courriers du dossier Prioritaire ». Outlook ne notifiait donc que la boite
+  Prioritaire.
+- Mail envoye par Sigma : evenement 161 detecte automatiquement, `kind: email`,
+  `app: com.google.android.gm`, sources `notification,sweep`, enregistre environ 8 s apres la
+  notification. Recu dans Gmail, pas dans Outlook.
+- Apres annonce du changement de reglage : mail vers `sncbewolf@hotmail.fr`, marqueur
+  `T154D-OUTLOOK-3H7PN6`. Dix sondes de T+0 a T+169 s : `found: false`, aucune notification
+  Outlook dans l'inventaire, compteur Outlook `notifications: 0` avant et apres.
+- Observation : le compteur `foreground` d'Outlook (12) et son `last_ms` (1795983585847) n'ont
+  pas bouge entre l'avant-dernier releve et celui-ci. Outlook n'a donc pas ete ouvert sur le
+  Pixel dans l'intervalle ou le reglage est annonce change.
+
+**Reception dans Outlook : toujours non validee.**
