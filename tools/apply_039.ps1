@@ -23,9 +23,13 @@ $files=@(
  @('app/res/xml/atlas_accessibility.xml','res\xml\atlas_accessibility.xml')
 )
 # Les fichiers de pilotage remplaces en 0.42 gardent leur version precedente a cote.
-foreach($keep in @('src\corp\bewolf\atlasmobile\AtlasAssist.java','res\xml\atlas_accessibility.xml')){
-  $current=Join-Path $dst $keep
-  if((Test-Path $current) -and !(Test-Path "$current.before-042")){ Copy-Item $current "$current.before-042" }
+# La copie du fichier de ressources reste hors de res\ : aapt2 refuse tout fichier etranger.
+$stray=Join-Path $dst 'res\xml\atlas_accessibility.xml.before-042'
+if(Test-Path $stray){ Move-Item $stray (Join-Path $dst 'atlas_accessibility.xml.before-042') -Force }
+foreach($keep in @(@('src\corp\bewolf\atlasmobile\AtlasAssist.java','src\corp\bewolf\atlasmobile\AtlasAssist.java.before-042'),
+                   @('res\xml\atlas_accessibility.xml','atlas_accessibility.xml.before-042'))){
+  $current=Join-Path $dst $keep[0]; $copy=Join-Path $dst $keep[1]
+  if((Test-Path $current) -and !(Test-Path $copy)){ Copy-Item $current $copy }
 }
 foreach($f in $files){
   $url="$raw/"+$f[0]; $out=Join-Path $dst $f[1]
