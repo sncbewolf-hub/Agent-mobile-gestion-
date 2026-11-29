@@ -147,9 +147,13 @@ public final class WatchStore extends SQLiteOpenHelper {
             seen(db, app, now);
             if (merge(db, "fingerprint = ?", fingerprint, source)) { bump("duplicates_exact", 1); db.setTransactionSuccessful(); return false; }
             if (!WatchLogic.APP.equals(kind) && !digest.isEmpty()) {
-                long floor = now - WatchLogic.CROSS_SOURCE_WINDOW_MS;
-                try (Cursor c = db.rawQuery("SELECT id, sources FROM events WHERE digest = ? AND time >= ?"
-                        + " ORDER BY id DESC LIMIT 1", new String[]{digest, Long.toString(floor)})) {
+                // Compared on the time of the event, not on the time it was read: the same
+                // message seen by another source, or re-read hours later by a sweep, keeps
+                // its own timestamp while the reading time differs.
+                try (Cursor c = db.rawQuery("SELECT id, sources FROM events WHERE digest = ?"
+                        + " AND ABS(event_time - ?) <= ? ORDER BY id DESC LIMIT 1",
+                        new String[]{digest, Long.toString(eventTime),
+                            Long.toString(WatchLogic.CROSS_SOURCE_WINDOW_MS)})) {
                     if (c.moveToFirst()) {
                         ContentValues update = new ContentValues();
                         update.put("sources", WatchLogic.addSource(c.getString(1), source));
@@ -247,6 +251,8 @@ public final class WatchStore extends SQLiteOpenHelper {
             .put("sweeps", counter("sweeps")).put("last_sweep_ms", counter("last_sweep_ms"))
             .put("sms_resyncs", counter("sms_resyncs")).put("last_sms_resync_ms", counter("last_sms_resync_ms"))
             .put("schema", SCHEMA).put("migration", migration)
+            .put("migration_merged", counter("migration_merged"))
+            .put("reconciled", preferences().getBoolean("reconciled_v2", false))
             .put("last_error", error).put("content_location", "phone_only");
     }
 
@@ -310,6 +316,74 @@ public final class WatchStore extends SQLiteOpenHelper {
                 .put("detail", c.getString(3)).put("outcome", c.getString(4)));
         }
         return result;
+    }
+
+    /**
+     * One-shot reconciliation after the migration from schema 1. Rows written by 0.38 have
+     * no content digest, and their fingerprint used another formula, so a sweep could record
+     * a notification still on screen a second time. Their digest is computed, then rows that
+     * describe the same event are collapsed into the oldest one.
+     */
+    synchronized int reconcile() {
+        if (preferences().getBoolean("reconciled_v2", false)) return 0;
+        SQLiteDatabase db = getWritableDatabase();
+        int merged = 0;
+        db.beginTransaction();
+        try {
+            java.util.List<long[]> ids = new java.util.ArrayList<long[]>();
+            java.util.List<String> digests = new java.util.ArrayList<String>();
+            try (Cursor c = db.rawQuery("SELECT id, kind, app, title, preview FROM events"
+                    + " WHERE digest = ''", null)) {
+                while (c.moveToNext()) {
+                    ids.add(new long[]{c.getLong(0)});
+                    digests.add(WatchLogic.digest(c.getString(1), c.getString(2), c.getString(3),
+                        c.getString(3), c.getString(4)));
+                }
+            }
+            for (int i = 0; i < ids.size(); i++) {
+                ContentValues values = new ContentValues();
+                values.put("digest", digests.get(i));
+                values.put("sources", "0.38");
+                db.update("events", values, "id = ?", new String[]{Long.toString(ids.get(i)[0])});
+            }
+            java.util.List<String> keptDigest = new java.util.ArrayList<String>();
+            java.util.List<Long> keptTime = new java.util.ArrayList<Long>();
+            java.util.List<Long> keptId = new java.util.ArrayList<Long>();
+            java.util.List<Long> drop = new java.util.ArrayList<Long>();
+            try (Cursor c = db.rawQuery("SELECT id, digest, event_time, sources FROM events"
+                    + " WHERE kind <> ? ORDER BY id ASC", new String[]{WatchLogic.APP})) {
+                while (c.moveToNext()) {
+                    long id = c.getLong(0), when = c.getLong(2);
+                    String digest = c.getString(1), sources = c.getString(3);
+                    int found = -1;
+                    for (int i = 0; i < keptDigest.size(); i++)
+                        if (keptDigest.get(i).equals(digest)
+                                && Math.abs(keptTime.get(i) - when) <= WatchLogic.CROSS_SOURCE_WINDOW_MS) {
+                            found = i; break;
+                        }
+                    if (found < 0 || digest.isEmpty()) {
+                        keptDigest.add(digest); keptTime.add(when); keptId.add(id);
+                    } else {
+                        ContentValues values = new ContentValues();
+                        values.put("sources", WatchLogic.addSource(sources, "reconcilie"));
+                        db.update("events", values, "id = ?", new String[]{Long.toString(keptId.get(found))});
+                        drop.add(id);
+                    }
+                }
+            }
+            for (Long id : drop) {
+                db.delete("events", "id = ?", new String[]{Long.toString(id)});
+                merged++;
+            }
+            db.setTransactionSuccessful();
+        } catch (Exception e) {
+            error = "reconcile:" + e.getClass().getSimpleName();
+            return 0;
+        } finally { db.endTransaction(); }
+        preferences().edit().putBoolean("reconciled_v2", true).apply();
+        mark("migration_merged", merged);
+        audit("agent", "reconcile_schema2", "lignes fusionnees=" + merged, "unique");
+        return merged;
     }
 
     synchronized void clear() {

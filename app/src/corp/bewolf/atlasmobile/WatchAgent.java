@@ -50,12 +50,13 @@ public final class WatchAgent {
             lastTickMs = now;
             WatchStore store = WatchStore.get(context);
             if (!store.enabled()) { lastTick = "veille_arretee"; return; }
+            int merged = store.reconcile();
             if (!WatchListener.connected) WatchListener.rebind(context);
             int recovered = WatchListener.sweep(reconnected ? "reconnexion" : "periodique");
             int sms = SmsWatcher.resync(context);
             expire(context);
             lastTick = (reconnected ? "reconnexion" : "periodique") + " notifications=" + recovered
-                + " sms=" + sms + " listener=" + WatchListener.connected;
+                + " sms=" + sms + " fusionnes=" + merged + " listener=" + WatchListener.connected;
         } catch (Throwable t) {
             lastTick = "erreur:" + t.getClass().getSimpleName();
         }

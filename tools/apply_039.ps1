@@ -35,7 +35,7 @@ if(!(Test-Path $backup)){ Copy-Item $path $backup }
 $text=[System.IO.File]::ReadAllText($backup)
 
 $patches=@(
- @('version annoncee','"0.38-live-rotation"','"0.39-agent-local"'),
+ @('version annoncee','"0.38-live-rotation"','"0.40-agent-local"'),
  @('resultat network capturable','return new JSONObject().put("wifi",lp==null?"absent":lp.toString())','JSONObject answer=new JSONObject().put("wifi",lp==null?"absent":lp.toString())'),
  @('fusion de la reponse agent',".put(`"video_authorizations`",VideoAutomation.confirmations);}",".put(`"video_authorizations`",VideoAutomation.confirmations);`n            JSONObject agent=WatchAgent.handle(this,p);`n            if(agent!=null)answer.put(`"agent`",agent);`n            return answer;}"),
  @('champ de reprise','volatile boolean alive=false,screen=false;',"volatile boolean alive=false,screen=false;`n    volatile boolean resumePending=true;"),
@@ -52,7 +52,7 @@ foreach($p in $patches){
 
 # --- verifications apres correctifs ---
 $final=[System.IO.File]::ReadAllText($path)
-$expected=@('"0.39-agent-local"','JSONObject answer=new JSONObject()','WatchAgent.handle(this,p)',
+$expected=@('"0.40-agent-local"','JSONObject answer=new JSONObject()','WatchAgent.handle(this,p)',
             'WatchAgent.tick(this,resumePending)','volatile boolean resumePending=true;','return answer;}')
 foreach($e in $expected){ if($final.IndexOf($e) -lt 0){ throw "Verification echouee : $e absent" } }
 if($final.IndexOf('0.38-live-rotation') -ge 0){ throw 'Version 0.38 encore annoncee' }

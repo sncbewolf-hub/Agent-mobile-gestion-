@@ -222,6 +222,7 @@ public class WatchActivity extends Activity {
     }
     protected void onResume() {
         super.onResume();
+        store.reconcile();
         WatchListener.rebind(this);
         WatchListener.sweep("ouverture_ecran");
         handler.removeCallbacks(refresh); handler.post(refresh);
