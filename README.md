@@ -1,4 +1,4 @@
-# Agent local Pixel A — Atlas Mobile 0.40
+# Agent local Pixel A — Atlas Mobile 0.41
 
 Agent Android natif tournant sur le Pixel A (Pixel 10a, Android 17) pour la veille des
 mails, SMS, messages et notifications, l'activite des applications et les commandes Atlas.
@@ -60,6 +60,19 @@ $py = 'C:\Users\Bewolf\AppData\Local\Programs\Python\Python312\python.exe'
 & $py gateway_cli.py command network --payload '{\"watch\":\"audit\"}'
 & $py gateway_cli.py command network --payload '{\"app_open\":\"com.google.android.deskclock\"}'
 ```
+
+Diagnostic et sonde ajoutes en 0.41 :
+
+```powershell
+& $py gateway_cli.py command network --payload '{\"watch\":\"active\"}'
+& $py gateway_cli.py command network --payload '{\"watch\":\"events\",\"kind\":\"email\",\"limit\":20}'
+& $py gateway_cli.py command network --payload '{\"watch\":\"match\",\"needle\":\"MON-MARQUEUR\"}'
+```
+
+`watch=active` liste les notifications reellement affichees avec la raison pour laquelle
+chacune est retenue ou ecartee, `watch=match` prouve qu'un message est arrive sans renvoyer
+son contenu, et `watch=events` filtre par type et pagine. Aucun titre ni contenu ne sort du
+telephone : la passerelle annonce `content_export: "jamais"`.
 
 `network` avec une charge vide garde exactement le comportement 0.38. Depuis le Hub, l'outil
 `phone_command` interdit toute charge sur `network` : l'etat enrichi y arrive dans `local_watch`.

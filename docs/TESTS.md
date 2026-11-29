@@ -211,3 +211,98 @@ bascule : la poignee de reseau est resolue une seule fois au demarrage du servic
   notification effacee par le proprietaire entre deux cycles, pendant que l'ecouteur est
   debranche, n'est pas recuperable.
 - L'ecran du telephone doit etre deverrouille pour les tests et le deploiement pilotes.
+
+---
+
+# Campagne 2 — 0.41, detection Outlook et confidentialite stricte
+
+GO Sigma du 29/11/2026 : « test Outlook vers Hotmail non valide, aucun nouvel email detecte.
+Listener actif, 48/50 evenements app_foreground. »
+
+## Ce que la mesure a montre avant tout correctif
+
+| Constat | Mesure sur l'appareil |
+|---|---|
+| Le bruit est pire que 48/50 | **32 des 50 derniers evenements venaient du clavier** (`com.google.android.inputmethod.latin`), parce que le mode « toutes les applications » s'appliquait aussi au journal d'activite |
+| Impossible de dire si Outlook avait publie quelque chose | Le compteur `seen` par application melangeait notifications et passages au premier plan : Outlook affichait `seen: 8` sans distinction |
+| Des titres sortaient du telephone | `titles_to_hub` avait ete passe a `true` |
+| Le journal n'etait pas filtrable | `events` renvoyait les 50 derniers evenements tous types confondus, donc noyes par l'activite |
+
+## Corrections de la 0.41
+
+| Correction | Effet |
+|---|---|
+| `watch=active` | Inventaire des notifications reellement affichees, avec pour chacune le type calcule, les drapeaux, et la raison de retenue ou de rejet. Metadonnees seules |
+| Compteurs separes par application (schema 3) | `notifications` et `foreground` distincts, donc « cette application a-t-elle publie un avis ? » devient une question a reponse factuelle |
+| Journal d'activite restreint | Exige une selection explicite de l'application ; exclut clavier, lanceur, interface systeme, installateur et services ; quota propre de 200 lignes qui ne peut plus chasser les mails |
+| `watch=events` | Filtre `kind` et `app`, pagination par curseur `next_before`, activite exclue par defaut |
+| `watch=match` | Sonde de reception par marqueur : prouve qu'un message est arrive et a ete detecte, sans renvoyer titre ni contenu |
+| Export de contenu supprime | `titles_to_hub` retire du code et de l'ecran ; la passerelle annonce `content_export: "jamais"` |
+| Bandeaux persistants | L'exclusion ne s'applique plus aux applications de courrier et de messagerie, qui pouvaient publier un avis en permanent |
+
+APK : `agent-pixel-0.41-agent-local.apk`, SHA256
+`57D536124930E19E245AB473BABE874703344CE5558520A139A4C138A737F797`, 54/54 tests JVM,
+signature v3, meme certificat. Installe sur le Pixel : `schema: 3`,
+`migration: "migrated_2_to_3"`, `pilotage_state: ready`, `accessibility_bound: true`.
+
+## Test a deux comptes distincts, objets uniques
+
+| Compte | Marqueur | Application receptrice | Resultat |
+|---|---|---|---|
+| sncbewolf@gmail.com | `T154B-GMAIL-9K2QX7` | Gmail | **detecte** |
+| sncbewolf@hotmail.fr | `T154B-OUTLOOK-4R8VZ3` | Outlook | **non detecte** |
+
+Preuve Gmail, par la sonde, sans aucun contenu exporte :
+
+```json
+{"needle_length":18,"content_export":"jamais","found":true,
+ "matches":[{"id":142,"time":1795982092035,"event_time":1795982086116,"kind":"email",
+             "app":"com.google.android.gm","sources":"notification,sweep",
+             "digest8":"59a7c4f9"}]}
+```
+
+Journal filtre sur les mails : 3 evenements, tous `com.google.android.gm`, aucune ligne
+d'activite, `next_before: 0`.
+
+## Pourquoi le test Outlook ne passe pas : la cause est en amont de l'agent
+
+L'inventaire des notifications affichees donne **40 notifications**, dont **aucune d'Outlook** :
+
+| Application | Notifications affichees | Compteur `notifications` depuis la 0.41 |
+|---|---|---|
+| `com.google.android.gm` | 4, dont le resume correctement ecarte (`resume_avec_enfant`) et les enfants `retenue` | 11 |
+| `com.openai.chatgpt` | 21 | 88 |
+| `com.microsoft.office.outlook` | **0** | **0** |
+
+Outlook est bien selectionne (`selected: true`, `foreground_watched: true`) : le filtrage
+n'est pas en cause. Android n'a simplement **jamais delivre de notification Outlook** a
+l'ecouteur. Un observateur de notifications ne peut pas detecter ce qui n'est pas publie.
+
+Verification Gmail a l'appui, le traitement des resumes groupes est correct : le resume
+Gmail porte `text_lines: 3` et est ecarte comme `resume_avec_enfant`, tandis que l'enfant
+porteur du message (`text_length: 184`) est `retenue`.
+
+### Les trois points a verifier sur le telephone
+
+1. Le compte `sncbewolf@hotmail.fr` est-il bien ajoute dans l'application Outlook du Pixel,
+   et sa boite de reception se synchronise-t-elle ?
+2. Outlook, Notifications : les notifications de ce compte sont-elles activees, et pas en
+   mode silencieux sans banniere ?
+3. Android, Applications, Outlook, Batterie : l'application est-elle « sans restriction » ?
+   Une restriction d'arriere-plan empeche la synchronisation et donc la notification.
+
+Apres chacune de ces verifications, refaire un envoi avec un marqueur unique puis
+`{"watch":"match","needle":"<marqueur>"}` : la sonde repond par oui ou non, sans exporter de
+contenu. `{"watch":"active"}` dira si Outlook publie enfin quelque chose.
+
+## Statut honnete
+
+- Detection automatique d'un nouveau mail : **validee sur Gmail**, avec marqueur unique et
+  preuve horodatee.
+- Detection sur le compte Hotmail via Outlook : **non validee**, et la cause mesuree est
+  qu'aucune notification Outlook n'est publiee sur l'appareil. Rien ne permet d'affirmer que
+  le code de detection est en cause, ni qu'il fonctionnera avant qu'Outlook publie.
+- Bruit du premier plan : corrige, le clavier n'est plus journalise
+  (`foreground_watched: false`).
+- Confidentialite : aucun titre ni contenu ne sort du telephone, l'option d'export est
+  supprimee du code.
