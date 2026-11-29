@@ -69,6 +69,28 @@ public final class WatchLogic {
         return application;
     }
 
+    /**
+     * Paquets exclus du journal d'activite au premier plan. Un clavier, un lanceur ou
+     * l'interface systeme passent au premier plan en permanence : 32 des 50 derniers
+     * evenements venaient du clavier, ce qui noyait les mails et les messages.
+     */
+    public static boolean foregroundNoise(String application) {
+        if (application == null || application.isEmpty()) return true;
+        String value = application.toLowerCase(Locale.ROOT);
+        return value.equals("android")
+            || value.equals("com.android.systemui")
+            || value.contains("inputmethod")
+            || value.contains("launcher")
+            || value.contains("ext.services")
+            || value.contains("permissioncontroller")
+            || value.contains("packageinstaller");
+    }
+
+    /** Longueur acceptee pour une sonde de reception, qui ne renvoie aucun contenu. */
+    public static boolean validNeedle(String needle) {
+        return needle != null && needle.length() >= 4 && needle.length() <= 64;
+    }
+
     public static boolean defaultSelected(String application) {
         for (String entry : DEFAULT_SELECTED) if (entry.equals(application)) return true;
         return false;

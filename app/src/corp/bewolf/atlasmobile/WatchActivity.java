@@ -60,13 +60,13 @@ public class WatchActivity extends Activity {
             () -> { WatchListener.rebind(this); WatchListener.sweep("reglage"); });
         toggle(box, "SMS : détecter la réception (permission Android)", "sms", store.smsEnabled(),
             () -> { if (store.smsEnabled()) askSms(); });
-        toggle(box, "Toutes les applications (et pas seulement la liste)", "all_apps", store.allApps(),
+        toggle(box, "Toutes les applications pour les notifications", "all_apps", store.allApps(),
             () -> WatchListener.sweep("tous_apps"));
         toggle(box, "Journaliser les applications affichées", "activity", store.activityEnabled(), null);
         toggle(box, "Confirmer sur le téléphone avant d'ouvrir une application",
             "confirm_launch", store.confirmLaunch(), null);
-        toggle(box, "Autoriser l'envoi des titres au Hub (sinon compteurs seuls)",
-            "titles_to_hub", store.titlesToHub(), null);
+        text(box, "Les titres et les contenus ne sortent jamais du telephone : la passerelle"
+            + " ne recoit que des compteurs et des horodatages.");
 
         text(box, "\nApplications suivies");
         for (String[] app : WatchLogic.KNOWN)

@@ -78,8 +78,14 @@ public final class WatchAgent {
                 out.put("command", watch);
                 if (watch.equals("status")) out.put("status", store.status());
                 else if (watch.equals("events"))
-                    out.put("events", store.events(payload.optLong("since", 0),
-                        payload.optInt("limit", 50)));
+                    out.put("journal", store.events(payload.optString("kind", ""),
+                        payload.optString("app", ""), payload.optLong("before", 0),
+                        payload.optLong("since", 0), payload.optInt("limit", 50)));
+                else if (watch.equals("match"))
+                    out.put("probe", store.match(payload.optString("needle", ""),
+                        payload.optInt("limit", 5)));
+                else if (watch.equals("active"))
+                    out.put("active", WatchListener.inventory(context));
                 else if (watch.equals("apps")) out.put("apps", store.observedApps());
                 else if (watch.equals("audit")) out.put("audit", store.auditTail(payload.optInt("limit", 25)));
                 else if (watch.equals("pending")) out.put("pending", pending(context));

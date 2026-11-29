@@ -82,6 +82,54 @@ public class WatchListener extends NotificationListenerService {
         return recovered;
     }
 
+    /**
+     * Inventaire des notifications reellement affichees, avec la raison pour laquelle
+     * chacune est retenue ou ecartee. Metadonnees seules : aucun titre, aucun apercu.
+     * C'est l'outil qui permet de repondre « pourquoi ce mail n'a pas ete detecte ».
+     */
+    static org.json.JSONArray inventory(Context context) throws org.json.JSONException {
+        org.json.JSONArray result = new org.json.JSONArray();
+        WatchListener service = live;
+        if (service == null) return result;
+        StatusBarNotification[] active = service.getActiveNotifications();
+        if (active == null) return result;
+        WatchStore store = WatchStore.get(context);
+        for (StatusBarNotification sbn : active) {
+            Notification n = sbn.getNotification();
+            if (n == null) continue;
+            String app = sbn.getPackageName();
+            boolean own = app.equals(context.getPackageName());
+            boolean summary = (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
+            boolean ongoing = (n.flags & Notification.FLAG_ONGOING_EVENT) != 0;
+            boolean selected = store.selected(app);
+            String kind = WatchLogic.kind(app, n.category, false);
+            Parcelable[] messages = n.extras.getParcelableArray(Notification.EXTRA_MESSAGES);
+            CharSequence[] lines = n.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
+            CharSequence title = n.extras.getCharSequence(Notification.EXTRA_TITLE);
+            CharSequence text = n.extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
+            if (text == null) text = n.extras.getCharSequence(Notification.EXTRA_TEXT);
+            String reason = "retenue";
+            if (own) reason = "application_locale";
+            else if (!selected) reason = "application_non_selectionnee";
+            else if (ongoing && WatchLogic.family(app) == null) reason = "bandeau_persistant";
+            else if (summary) reason = service.hasChild(sbn) ? "resume_avec_enfant" : "resume_exploite";
+            else if ((title == null || title.length() == 0) && (text == null || text.length() == 0)
+                && messages == null && lines == null) reason = "sans_contenu";
+            result.put(new org.json.JSONObject()
+                .put("app", app).put("kind", kind)
+                .put("category", n.category == null ? org.json.JSONObject.NULL : n.category)
+                .put("selected", selected).put("group_summary", summary).put("ongoing", ongoing)
+                .put("group", n.getGroup() == null ? org.json.JSONObject.NULL : "present")
+                .put("messages", messages == null ? 0 : messages.length)
+                .put("text_lines", lines == null ? 0 : lines.length)
+                .put("title_length", title == null ? 0 : title.length())
+                .put("text_length", text == null ? 0 : text.length())
+                .put("post_time", sbn.getPostTime()).put("when", n.when)
+                .put("outcome", reason));
+        }
+        return result;
+    }
+
     int handle(StatusBarNotification sbn, String source) {
         try {
             if (sbn == null) return 0;
@@ -92,7 +140,11 @@ public class WatchListener extends NotificationListenerService {
             if (!test && !store.selected(app)) return 0;
             Notification n = sbn.getNotification();
             if (n == null) return 0;
-            if ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0 && !test) return 0;
+            // 0.40 ecartait toute notification persistante, ce qui pouvait faire disparaitre
+            // un avis de courrier publie en permanent par son application. L'exclusion ne
+            // vise plus que les bandeaux de service des applications hors courrier/messagerie.
+            if ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0 && !test
+                    && WatchLogic.family(app) == null) return 0;
             boolean summary = (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0;
             if (summary && hasChild(sbn)) return 0;
 
@@ -160,7 +212,7 @@ public class WatchListener extends NotificationListenerService {
     }
 
     /** A summary is only redundant when one of its children is really present. */
-    private boolean hasChild(StatusBarNotification summary) {
+    boolean hasChild(StatusBarNotification summary) {
         try {
             String group = summary.getNotification().getGroup();
             if (group == null) return false;

@@ -106,6 +106,19 @@ public final class WatchLogicTest {
         check("LinkedIn surveille par defaut", WatchLogic.defaultSelected("com.linkedin.android"));
         check("WhatsApp non surveille par defaut", !WatchLogic.defaultSelected("com.whatsapp"));
 
+        // 8. Bruit du premier plan et sonde de reception.
+        check("clavier exclu du premier plan", WatchLogic.foregroundNoise("com.google.android.inputmethod.latin"));
+        check("lanceur exclu du premier plan", WatchLogic.foregroundNoise("com.google.android.apps.nexuslauncher"));
+        check("interface systeme exclue", WatchLogic.foregroundNoise("com.android.systemui"));
+        check("paquet android exclu", WatchLogic.foregroundNoise("android"));
+        check("paquet vide exclu", WatchLogic.foregroundNoise(""));
+        check("Outlook garde son activite", !WatchLogic.foregroundNoise("com.microsoft.office.outlook"));
+        check("Gmail garde son activite", !WatchLogic.foregroundNoise("com.google.android.gm"));
+        check("sonde trop courte refusee", !WatchLogic.validNeedle("abc"));
+        check("sonde nulle refusee", !WatchLogic.validNeedle(null));
+        check("sonde valide acceptee", WatchLogic.validNeedle("T154B-OUTLOOK-7F3A"));
+        check("sonde trop longue refusee", !WatchLogic.validNeedle(new String(new char[65]).replace('\0', 'x')));
+
         System.out.println("\n" + (checks - failures) + "/" + checks + " verifications reussies");
         if (failures > 0) { System.out.println("ECHEC: " + failures); System.exit(1); }
         System.out.println("WatchLogicTest OK");

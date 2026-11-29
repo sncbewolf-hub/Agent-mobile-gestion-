@@ -19,7 +19,8 @@ import org.json.*;
  * a real migration is performed instead and the existing rows are kept.
  */
 public final class WatchStore extends SQLiteOpenHelper {
-    static final int SCHEMA = 2;
+    static final int SCHEMA = 3;
+    static final int MAX_FOREGROUND = 200;
     static final int MAX_ROWS = 2000;
     static final long MAX_AGE_MS = 14L * 86400000L;
 
@@ -43,7 +44,8 @@ public final class WatchStore extends SQLiteOpenHelper {
             + " sources TEXT NOT NULL DEFAULT '', digest TEXT NOT NULL DEFAULT '',"
             + " fingerprint TEXT UNIQUE)");
         indexes(db);
-        db.execSQL("CREATE TABLE apps(app TEXT PRIMARY KEY, last INTEGER NOT NULL, seen INTEGER NOT NULL)");
+        db.execSQL("CREATE TABLE apps(app TEXT PRIMARY KEY, last INTEGER NOT NULL, seen INTEGER NOT NULL,"
+            + " notifications INTEGER NOT NULL DEFAULT 0, foreground INTEGER NOT NULL DEFAULT 0)");
         db.execSQL("CREATE TABLE audit(id INTEGER PRIMARY KEY, time INTEGER NOT NULL,"
             + " actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL, outcome TEXT NOT NULL)");
         db.execSQL("CREATE TABLE pending(token TEXT PRIMARY KEY, time INTEGER NOT NULL,"
@@ -70,6 +72,12 @@ public final class WatchStore extends SQLiteOpenHelper {
                 + " action TEXT NOT NULL, detail TEXT NOT NULL, state TEXT NOT NULL)");
             indexes(db);
         }
+        if (before < 3) {
+            // Un seul compteur melangeait notifications et passages au premier plan, ce qui
+            // empechait de dire si une application de courrier avait publie quelque chose.
+            add(db, "apps", "notifications INTEGER NOT NULL DEFAULT 0");
+            add(db, "apps", "foreground INTEGER NOT NULL DEFAULT 0");
+        }
         migration = "migrated_" + before + "_to_" + after;
     }
     public void onDowngrade(SQLiteDatabase db, int before, int after) { migration = "downgrade_refused"; }
@@ -82,7 +90,6 @@ public final class WatchStore extends SQLiteOpenHelper {
     boolean enabled() { return preferences().getBoolean("enabled", true); }
     boolean allApps() { return preferences().getBoolean("all_apps", false); }
     boolean smsEnabled() { return preferences().getBoolean("sms", false); }
-    boolean titlesToHub() { return preferences().getBoolean("titles_to_hub", false); }
     boolean confirmLaunch() { return preferences().getBoolean("confirm_launch", true); }
     boolean activityEnabled() { return preferences().getBoolean("activity", true); }
 
@@ -120,6 +127,8 @@ public final class WatchStore extends SQLiteOpenHelper {
     private void prune(SQLiteDatabase db) {
         db.delete("events", "time < ?", new String[]{Long.toString(System.currentTimeMillis() - MAX_AGE_MS)});
         db.execSQL("DELETE FROM events WHERE id NOT IN (SELECT id FROM events ORDER BY id DESC LIMIT " + MAX_ROWS + ")");
+        db.execSQL("DELETE FROM events WHERE kind = '" + WatchLogic.APP + "' AND id NOT IN"
+            + " (SELECT id FROM events WHERE kind = '" + WatchLogic.APP + "' ORDER BY id DESC LIMIT " + MAX_FOREGROUND + ")");
         db.execSQL("DELETE FROM audit WHERE id NOT IN (SELECT id FROM audit ORDER BY id DESC LIMIT 500)");
         db.delete("pending", "time < ?", new String[]{Long.toString(System.currentTimeMillis() - 3600000L)});
     }
@@ -144,7 +153,7 @@ public final class WatchStore extends SQLiteOpenHelper {
             String fingerprint = WatchLogic.fingerprint(kind, app, conversation, eventTime, safeTitle, safePreview);
             String digest = WatchLogic.digest(kind, app, sender, safeTitle, safePreview);
             long now = System.currentTimeMillis();
-            seen(db, app, now);
+            seen(db, app, now, kind);
             if (merge(db, "fingerprint = ?", fingerprint, source)) { bump("duplicates_exact", 1); db.setTransactionSuccessful(); return false; }
             if (!WatchLogic.APP.equals(kind) && !digest.isEmpty()) {
                 // Compared on the time of the event, not on the time it was read: the same
@@ -191,11 +200,14 @@ public final class WatchStore extends SQLiteOpenHelper {
             return true;
         }
     }
-    private void seen(SQLiteDatabase db, String app, long now) {
+    private void seen(SQLiteDatabase db, String app, long now, String kind) {
         if (app == null || app.isEmpty()) return;
-        db.execSQL("INSERT INTO apps(app, last, seen) VALUES(?,?,1)"
-            + " ON CONFLICT(app) DO UPDATE SET last = ?, seen = seen + 1",
-            new Object[]{app, now, now});
+        boolean foreground = WatchLogic.APP.equals(kind);
+        db.execSQL("INSERT INTO apps(app, last, seen, notifications, foreground) VALUES(?,?,1,?,?)"
+            + " ON CONFLICT(app) DO UPDATE SET last = ?, seen = seen + 1,"
+            + " notifications = notifications + ?, foreground = foreground + ?",
+            new Object[]{app, now, foreground ? 0 : 1, foreground ? 1 : 0,
+                now, foreground ? 0 : 1, foreground ? 1 : 0});
     }
 
     /** SMS seen by the system broadcast or resynchronised from the provider. */
@@ -205,9 +217,20 @@ public final class WatchStore extends SQLiteOpenHelper {
             WatchLogic.normalizeSender(sender), when, sender, body, sender, source);
     }
 
+    /**
+     * Le journal d'activite exige une selection explicite de l'application : le mode
+     * « toutes les applications » ne vaut que pour les notifications. Sinon le clavier et
+     * le lanceur remplissent le journal et chassent les mails.
+     */
+    boolean foregroundWatched(String app) {
+        if (app == null || app.isEmpty() || WatchLogic.foregroundNoise(app)) return false;
+        if (app.equals(context.getPackageName())) return false;
+        return preferences().getBoolean("app:" + app, WatchLogic.defaultSelected(app));
+    }
+
     synchronized void activity(CharSequence packageName) {
         String app = packageName == null ? "" : packageName.toString();
-        if (!enabled() || !activityEnabled() || !selected(app)) return;
+        if (!enabled() || !activityEnabled() || !foregroundWatched(app)) return;
         long now = System.currentTimeMillis();
         if (app.equals(lastApp) && now - lastAppAt < 1500) return;
         lastApp = app; lastAppAt = now;
@@ -242,7 +265,8 @@ public final class WatchStore extends SQLiteOpenHelper {
             .put("listener_connected", WatchListener.connected)
             .put("all_apps", allApps()).put("sms_watch", smsEnabled())
             .put("sms_permission", smsPermission()).put("read_sms_permission", readSmsPermission())
-            .put("titles_to_hub", titlesToHub()).put("confirm_launch", confirmLaunch())
+            .put("titles_to_hub", false).put("content_export", "jamais")
+            .put("confirm_launch", confirmLaunch())
             .put("local_events", count).put("last_event_ms", last).put("by_kind", kinds)
             .put("recorded_total", counter("recorded"))
             .put("duplicates_exact", counter("duplicates_exact"))
@@ -256,28 +280,79 @@ public final class WatchStore extends SQLiteOpenHelper {
             .put("last_error", error).put("content_location", "phone_only");
     }
 
-    /** Journal for the gateway: no title and no preview unless the owner allowed titles. */
-    synchronized JSONArray events(long since, int limit) throws JSONException {
+    /**
+     * Journal destine a la passerelle : aucun titre, aucun apercu, jamais. Filtrable par
+     * type et par application, et paginable par curseur decroissant sur l'identifiant.
+     */
+    synchronized JSONObject events(String kinds, String app, long before, long since, int limit)
+            throws JSONException {
         SQLiteDatabase db = getWritableDatabase();
-        JSONArray result = new JSONArray();
-        boolean titles = titlesToHub();
+        StringBuilder where = new StringBuilder("time > ?");
+        java.util.List<String> args = new java.util.ArrayList<String>();
+        args.add(Long.toString(Math.max(0, since)));
+        if (before > 0) { where.append(" AND id < ?"); args.add(Long.toString(before)); }
+        if (app != null && !app.isEmpty()) { where.append(" AND app = ?"); args.add(app); }
+        String wanted = kinds == null ? "" : kinds.trim();
+        if (wanted.isEmpty()) {
+            // Par defaut l'activite des applications est exclue : c'est du volume, pas un message.
+            where.append(" AND kind <> ?");
+            args.add(WatchLogic.APP);
+        } else if (!wanted.equals("tous")) {
+            String[] list = wanted.split(",");
+            StringBuilder in = new StringBuilder();
+            for (String one : list) {
+                if (one.trim().isEmpty()) continue;
+                in.append(in.length() == 0 ? "" : ",").append("?");
+                args.add(one.trim());
+            }
+            if (in.length() > 0) where.append(" AND kind IN (").append(in).append(")");
+        }
         int bounded = Math.max(1, Math.min(200, limit));
-        try (Cursor c = db.rawQuery("SELECT time, event_time, kind, app, sources, digest, title, preview"
-                + " FROM events WHERE time > ? ORDER BY id DESC LIMIT " + bounded,
-                new String[]{Long.toString(since)})) {
+        JSONArray result = new JSONArray();
+        long lowest = 0;
+        try (Cursor c = db.rawQuery("SELECT id, time, event_time, kind, app, sources, digest,"
+                + " LENGTH(title), LENGTH(preview) FROM events WHERE " + where
+                + " ORDER BY id DESC LIMIT " + bounded, args.toArray(new String[0]))) {
             while (c.moveToNext()) {
-                JSONObject event = new JSONObject()
-                    .put("time", c.getLong(0)).put("event_time", c.getLong(1))
-                    .put("kind", c.getString(2)).put("app", c.getString(3))
-                    .put("sources", c.getString(4))
-                    .put("digest8", clip(c.getString(5), 8))
-                    .put("title_length", c.getString(6).length())
-                    .put("preview_length", c.getString(7).length());
-                if (titles) event.put("title", c.getString(6));
-                result.put(event);
+                lowest = c.getLong(0);
+                result.put(new JSONObject()
+                    .put("id", c.getLong(0)).put("time", c.getLong(1))
+                    .put("event_time", c.getLong(2)).put("kind", c.getString(3))
+                    .put("app", c.getString(4)).put("sources", c.getString(5))
+                    .put("digest8", clip(c.getString(6), 8))
+                    .put("title_length", c.getInt(7)).put("preview_length", c.getInt(8)));
             }
         }
-        return result;
+        return new JSONObject().put("events", result).put("count", result.length())
+            .put("next_before", result.length() < bounded ? 0 : lowest)
+            .put("content_export", "jamais");
+    }
+
+    /**
+     * Sonde de reception : dit si un marqueur fourni par l'operateur apparait dans un
+     * evenement journalise, et renvoie seulement les metadonnees de cet evenement. Sert a
+     * prouver une reception sans exporter de titre ni de contenu.
+     */
+    synchronized JSONObject match(String needle, int limit) throws JSONException {
+        JSONObject answer = new JSONObject().put("needle_length",
+            needle == null ? 0 : needle.length()).put("content_export", "jamais");
+        if (!WatchLogic.validNeedle(needle))
+            return answer.put("error", "marqueur de 4 a 64 caracteres attendu");
+        SQLiteDatabase db = getWritableDatabase();
+        JSONArray result = new JSONArray();
+        String like = "%" + needle + "%";
+        try (Cursor c = db.rawQuery("SELECT id, time, event_time, kind, app, sources, digest"
+                + " FROM events WHERE title LIKE ? OR preview LIKE ? ORDER BY id DESC LIMIT "
+                + Math.max(1, Math.min(20, limit)), new String[]{like, like})) {
+            while (c.moveToNext()) result.put(new JSONObject()
+                .put("id", c.getLong(0)).put("time", c.getLong(1))
+                .put("event_time", c.getLong(2)).put("kind", c.getString(3))
+                .put("app", c.getString(4)).put("sources", c.getString(5))
+                .put("digest8", clip(c.getString(6), 8)));
+        }
+        audit("agent", "sonde_reception", "longueur=" + needle.length(),
+            result.length() + " correspondance(s)");
+        return answer.put("matches", result).put("found", result.length() > 0);
     }
 
     /** Full journal, shown on the phone screen only. */
@@ -298,10 +373,13 @@ public final class WatchStore extends SQLiteOpenHelper {
     synchronized JSONArray observedApps() throws JSONException {
         SQLiteDatabase db = getWritableDatabase();
         JSONArray result = new JSONArray();
-        try (Cursor c = db.rawQuery("SELECT app, last, seen FROM apps ORDER BY last DESC LIMIT 60", null)) {
+        try (Cursor c = db.rawQuery("SELECT app, last, seen, notifications, foreground FROM apps"
+                + " ORDER BY notifications DESC, last DESC LIMIT 60", null)) {
             while (c.moveToNext()) result.put(new JSONObject().put("app", c.getString(0))
                 .put("last_ms", c.getLong(1)).put("seen", c.getLong(2))
-                .put("selected", selected(c.getString(0))));
+                .put("notifications", c.getLong(3)).put("foreground", c.getLong(4))
+                .put("selected", selected(c.getString(0)))
+                .put("foreground_watched", foregroundWatched(c.getString(0))));
         }
         return result;
     }
