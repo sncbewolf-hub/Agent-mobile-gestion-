@@ -88,19 +88,27 @@ def wait_for_screen(device,expect,timeout=3.0):
             return view,{'ui_ready':True,'ui_wait_ms':round((time.monotonic()-started)*1000,1),'ui_reads':reads}
         time.sleep(min(.04,max(0,deadline-time.monotonic())))
 
-def _fresh_frame(fence_us,observed):
-    """Image posterieure au geste. Par heure de capture si les horloges concordent, sinon par arrivee."""
-    if fence_us is not None:
+# Une image sortie de l'encodeur moins de 100 ms apres le geste peut avoir ete capturee avant lui.
+ENCODE_MARGIN_US=100_000
+
+def _fresh_frame(fence_us,observed,phone_clock):
+    """Image posterieure au geste.
+
+    Avec un telephone 0.43 ou plus, chaque image porte l'horloge du telephone a sa sortie de
+    l'encodeur : on exige une image sortie apres la fin du geste, marge d'encodage comprise.
+    L'horodatage d'encodeur des versions precedentes ne suit pas l'heure reelle (mesure sur le
+    Pixel : plusieurs secondes de retard apres un ecran fixe) ; on garde alors l'heure d'arrivee.
+    """
+    if phone_clock and fence_us is not None:
         latest=receiver_pts()
-        # Meme horloge : la derniere image decodee est a quelques secondes de la fin du geste.
         if latest is not None and abs(latest-fence_us)<30_000_000:
             try:
-                data,meta=frame(after_pts=fence_us)
-                meta['fence']='capture_time'
+                data,meta=frame(after_pts=fence_us+ENCODE_MARGIN_US,wait=1.5)
+                meta['fence']='phone_clock'
                 return data,meta
             except Exception:
                 data,meta=frame(after_received=observed,wait=1.0)
-                meta['fence']='arrival_after_capture_timeout'
+                meta['fence']='arrival_after_clock_timeout'
                 return data,meta
     data,meta=frame(after_received=observed)
     meta['fence']='arrival'
@@ -148,12 +156,13 @@ def command_and_frame(device,op,payload,expect=None,ui_timeout=3.0):
                 verification['ui_wait']='phone_then_pc'
                 observed=time.monotonic()
                 fence=after.get('clock_us',None)
-        data,meta=_fresh_frame(fence,observed)
+        data,meta=_fresh_frame(fence,observed,phone_version(device)>=(0,43))
         meta.update(action=op,action_confirmed=True,command_ms=round((completed-started)*1000,1),
             action_to_view_ms=round((time.monotonic()-completed)*1000,1),round_trips=trips,
             display_width=result.get('display_width'),display_height=result.get('display_height'),
             display_rotation=result.get('display_rotation'),package=result.get('package'))
         if 'target_bounds' in result:meta['target_bounds']=result['target_bounds']
+        if 'phone_ms' in result:meta['phone_ms']=result['phone_ms']
         meta.update(verification)
         return data,meta
     except Exception as e:

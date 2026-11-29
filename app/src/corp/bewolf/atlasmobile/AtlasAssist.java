@@ -214,6 +214,7 @@ public class AtlasAssist extends AccessibilityService {
         // Tout ce qui peut etre refuse l'est avant le geste.
         final boolean action=op.equals("tap")||op.equals("swipe")||op.equals("home")||op.equals("back")||op.equals("text");
         final JSONArray wait=action&&p.has("wait_for")?conditions(p.get("wait_for"),true):null;
+        final long startedMs=SystemClock.uptimeMillis();
         String targetBounds=null;
         if(action){
             if(!GatewayService.screenAllowed())throw new IllegalStateException("Pilotage désactivé");
@@ -233,6 +234,7 @@ public class AtlasAssist extends AccessibilityService {
                 if(!present)throw new IllegalStateException("Application changée depuis la vue ; actualise avant d'agir");
             }
         }
+        final long preparedMs=SystemClock.uptimeMillis();
         CompletableFuture<JSONObject> f=new CompletableFuture<>();
         new Handler(Looper.getMainLooper()).post(()->{try{
             unlocked(); if(!GatewayService.screenAllowed())throw new IllegalStateException("Pilotage désactivé");
@@ -276,10 +278,14 @@ public class AtlasAssist extends AccessibilityService {
         if(!action)return result;
         // L'action est faite : a partir d'ici plus rien ne doit la faire passer pour un echec.
         try{
+            final long gestureMs=SystemClock.uptimeMillis();
             if(targetBounds!=null)result.put("target_bounds",targetBounds);
             if(wait!=null&&result.optBoolean("ok",false))result.put("wait",waitFor(wait,p.optInt("wait_ms",3000)));
             result.put("package",activePackage());
             geometryJson(result,geometry());
+            // Temps passes sur le telephone, pour distinguer le reseau du travail local.
+            result.put("phone_ms",new JSONObject().put("prepare",preparedMs-startedMs).put("gesture",gestureMs-preparedMs)
+                .put("after",SystemClock.uptimeMillis()-gestureMs).put("total",SystemClock.uptimeMillis()-startedMs));
         }catch(Exception e){
             try{result.put("post_action_note",e.getClass().getSimpleName());}catch(JSONException ignored){}
         }

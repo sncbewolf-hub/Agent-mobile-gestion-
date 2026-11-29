@@ -46,7 +46,7 @@ if(!(Test-Path $backup)){ Copy-Item $path $backup }
 $text=[System.IO.File]::ReadAllText($backup)
 
 $patches=@(
- @('version annoncee','"0.38-live-rotation"','"0.42-agent-local"'),
+ @('version annoncee','"0.38-live-rotation"','"0.43-agent-local"'),
  @('resultat network capturable','return new JSONObject().put("wifi",lp==null?"absent":lp.toString())','JSONObject answer=new JSONObject().put("wifi",lp==null?"absent":lp.toString())'),
  @('fusion de la reponse agent',".put(`"video_authorizations`",VideoAutomation.confirmations);}",".put(`"video_authorizations`",VideoAutomation.confirmations);`n            JSONObject agent=WatchAgent.handle(this,p);`n            if(agent!=null)answer.put(`"agent`",agent);`n            return answer;}"),
  @('champ de reprise','volatile boolean alive=false,screen=false;',"volatile boolean alive=false,screen=false;`n    volatile boolean resumePending=true;"),
@@ -69,12 +69,18 @@ $vtext=[System.IO.File]::ReadAllText($videoBackup)
 $anchor='KEY_REPEAT_PREVIOUS_FRAME_AFTER,1_000_000L'
 if(([regex]::Matches($vtext,[regex]::Escape($anchor))).Count -ne 1){ throw 'Ancre de repetition d image introuvable ou multiple' }
 $vtext=$vtext.Replace($anchor,'KEY_REPEAT_PREVIOUS_FRAME_AFTER,250_000L')
+# L'horodatage de l'encodeur ne suit pas l'heure reelle sur ce telephone (mesure : plusieurs
+# secondes de retard apres un ecran fixe). Chaque image part avec l'horloge monotone du
+# telephone a sa sortie de l'encodeur, comparable a l'instant de fin d'un geste.
+$stamp='uplink.frame(parameterSets,encoded,key,info.presentationTimeUs,'
+if(([regex]::Matches($vtext,[regex]::Escape($stamp))).Count -ne 1){ throw 'Ancre d horodatage introuvable ou multiple' }
+$vtext=$vtext.Replace($stamp,'uplink.frame(parameterSets,encoded,key,System.nanoTime()/1000L,')
 [System.IO.File]::WriteAllText($video,$vtext,(New-Object System.Text.UTF8Encoding $false))
 Write-Output 'correctif repetition d image 1 s -> 250 ms : 1 occurrence'
 
 # --- verifications apres correctifs ---
 $final=[System.IO.File]::ReadAllText($path)
-$expected=@('"0.42-agent-local"','JSONObject answer=new JSONObject()','WatchAgent.handle(this,p)',
+$expected=@('"0.43-agent-local"','JSONObject answer=new JSONObject()','WatchAgent.handle(this,p)',
             'WatchAgent.tick(this,resumePending)','volatile boolean resumePending=true;','return answer;}')
 foreach($e in $expected){ if($final.IndexOf($e) -lt 0){ throw "Verification echouee : $e absent" } }
 if($final.IndexOf('0.38-live-rotation') -ge 0){ throw 'Version 0.38 encore annoncee' }

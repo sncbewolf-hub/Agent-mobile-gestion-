@@ -37,7 +37,8 @@ try:
         print('ITERATION',i+1,json.dumps({'home_ms':round(home_ms),'tap_ms':round(tap_ms),
             'tap_command_ms':tap.get('command_ms'),'tap_action_to_view_ms':tap.get('action_to_view_ms'),
             'round_trips':tap.get('round_trips'),'fence':tap.get('fence'),'ui_wait':tap.get('ui_wait'),
-            'ui_wait_ms':tap.get('ui_wait_ms'),'ui_reads':tap.get('ui_reads'),'package':tap.get('package')}),flush=True)
+            'ui_wait_ms':tap.get('ui_wait_ms'),'ui_reads':tap.get('ui_reads'),'package':tap.get('package'),
+            'phone_ms':tap.get('phone_ms'),'home_fence':home.get('fence'),'home_view_ms':home.get('action_to_view_ms')}),flush=True)
         time.sleep(.6)
     lc.command_and_frame(D,'home',{},expect={'package':LAUNCHER})
 finally:
