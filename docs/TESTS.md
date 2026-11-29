@@ -306,3 +306,45 @@ contenu. `{"watch":"active"}` dira si Outlook publie enfin quelque chose.
   (`foreground_watched: false`).
 - Confidentialite : aucun titre ni contenu ne sort du telephone, l'option d'export est
   supprimee du code.
+
+## Element decisif supplementaire
+
+Dernier releve :
+
+```json
+{"app":"com.microsoft.office.outlook","notifications":0,"foreground":1,
+ "selected":true,"foreground_watched":true}
+```
+
+Outlook a donc ete **mis au premier plan** pendant la campagne, et son compteur de
+notifications est reste a zero. Deux lectures possibles, toutes deux en amont de l'agent :
+
+1. Outlook ne publie pas de notification pour ce compte (compte absent, notifications
+   desactivees, ou arriere-plan restreint par la batterie) ;
+2. le mail est arrive **pendant que l'application etait a l'ecran**. Une application au
+   premier plan ne publie generalement pas de notification pour ce qu'elle affiche deja.
+
+La seconde lecture est une **limite structurelle** de toute detection fondee sur les
+notifications, pas un defaut corrigeable dans l'agent. Pour la lever il faudrait lire la
+boite aux lettres directement, en IMAP ou par l'API Graph, ce qui suppose des identifiants :
+hors du perimetre fixe, qui interdit tout secret. La detection des mails reste donc valide
+tant que l'application de courrier publie un avis, et aveugle sinon.
+
+Protocole de reprise du test Outlook, a faire **application fermee** :
+
+1. Fermer Outlook sur le Pixel, ecran verrouille ou sur l'ecran d'accueil.
+2. Envoyer un mail au compte Hotmail avec un marqueur unique.
+3. `{"watch":"active"}` : Outlook doit apparaitre dans l'inventaire.
+4. `{"watch":"match","needle":"<marqueur>"}` : reponse oui ou non, sans contenu.
+
+## Etat final verifie
+
+```json
+{"build":"0.41-agent-local","pilotage_state":"ready","accessibility_bound":true,
+ "video_phase":"idle"}
+{"listener_connected":true,"content_export":"jamais","titles_to_hub":false,
+ "schema":3,"migration":"migrated_2_to_3","local_events":145,"last_error":""}
+```
+
+APK livre : `D:\BEWOLF\quality\agent-pixel-0.41-agent-local.apk`, SHA256
+`57D536124930E19E245AB473BABE874703344CE5558520A139A4C138A737F797`.
