@@ -348,3 +348,22 @@ Protocole de reprise du test Outlook, a faire **application fermee** :
 
 APK livre : `D:\BEWOLF\quality\agent-pixel-0.41-agent-local.apk`, SHA256
 `57D536124930E19E245AB473BABE874703344CE5558520A139A4C138A737F797`.
+
+## Retest Outlook, application fermee (29/11/2026, 0.41)
+
+Avant envoi : premier plan sur l'ecran d'accueil, Outlook non affiche, compteur Outlook
+`notifications: 0`, 0 notification Outlook sur 41 affichees.
+
+Mail envoye a `sncbewolf@hotmail.fr`, marqueur `T154C-OUTLOOK-8M5JW2`. Neuf sondes de T+0 a
+T+165 s : `found: false` et aucune notification Outlook dans l'inventaire a chaque mesure.
+Compteur Outlook apres : `notifications: 0`, inchange.
+
+**Resultat : non detecte.** L'hypothese « mail arrive pendant qu'Outlook etait a l'ecran » est
+ecartee : meme application fermee, Outlook ne publie aucune notification. Causes restantes,
+toutes cote Outlook ou Hotmail, non verifiables depuis la passerelle sans lire du contenu prive :
+
+1. le mail est classe en « Autres » : par defaut Outlook mobile ne notifie que la boite
+   « Prioritaire » ;
+2. le mail est classe en courrier indesirable par Hotmail ;
+3. le compte n'est pas ajoute ou pas synchronise dans Outlook sur le Pixel ;
+4. notifications desactivees pour ce compte, ou arriere-plan restreint par la batterie.
