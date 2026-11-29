@@ -1,8 +1,9 @@
 # Recupere les sources 0.39 depuis le depot et applique les correctifs cibles sur la
 # copie 0.38 du staging. Idempotent : relancable sans effet de bord.
+param([string]$ref='ccr-8e8be66f-okv6pj')
+# $ref : nom de branche ou SHA de commit. Un SHA evite le cache CDN de raw.githubusercontent.
 $ErrorActionPreference='Stop'
-$branch='ccr-8e8be66f-okv6pj'
-$raw="https://raw.githubusercontent.com/sncbewolf-hub/Agent-mobile-gestion-/$branch"
+$raw="https://raw.githubusercontent.com/sncbewolf-hub/Agent-mobile-gestion-/$ref"
 $dst='D:\BEWOLF_TANIERE\work\atlas-mobile\staging\agent-local-039'
 if(!(Test-Path $dst)){ throw "Staging absent : $dst" }
 New-Item -ItemType Directory -Force "$dst\tests" | Out-Null
