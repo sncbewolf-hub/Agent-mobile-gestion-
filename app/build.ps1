@@ -9,7 +9,7 @@ $sdk='D:\BEWOLF_TOOLS\atlas-mobile-sdk'
 $jdk=Join-Path $sdk 'jdk-21.0.13+9\bin'
 $bt=Join-Path $sdk 'android-15'
 $android=Join-Path $sdk 'android-35-ext15\android.jar'
-$apk='agent-pixel-0.41-agent-local.apk'
+$apk='agent-pixel-0.42-agent-local.apk'
 function CheckExit { if($LASTEXITCODE -ne 0){throw "Build failed: $LASTEXITCODE"} }
 New-Item -ItemType Directory -Force "$root\build\classes","$root\build\dex","$root\build\test" | Out-Null
 

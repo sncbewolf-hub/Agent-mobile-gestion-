@@ -18,8 +18,15 @@ $files=@(
  @('app/src/corp/bewolf/atlasmobile/SmsWatcher.java','src\corp\bewolf\atlasmobile\SmsWatcher.java'),
  @('app/src/corp/bewolf/atlasmobile/WatchAgent.java','src\corp\bewolf\atlasmobile\WatchAgent.java'),
  @('app/src/corp/bewolf/atlasmobile/ConfirmReceiver.java','src\corp\bewolf\atlasmobile\ConfirmReceiver.java'),
- @('app/src/corp/bewolf/atlasmobile/WatchActivity.java','src\corp\bewolf\atlasmobile\WatchActivity.java')
+ @('app/src/corp/bewolf/atlasmobile/WatchActivity.java','src\corp\bewolf\atlasmobile\WatchActivity.java'),
+ @('app/src/corp/bewolf/atlasmobile/AtlasAssist.java','src\corp\bewolf\atlasmobile\AtlasAssist.java'),
+ @('app/res/xml/atlas_accessibility.xml','res\xml\atlas_accessibility.xml')
 )
+# Les fichiers de pilotage remplaces en 0.42 gardent leur version precedente a cote.
+foreach($keep in @('src\corp\bewolf\atlasmobile\AtlasAssist.java','res\xml\atlas_accessibility.xml')){
+  $current=Join-Path $dst $keep
+  if((Test-Path $current) -and !(Test-Path "$current.before-042")){ Copy-Item $current "$current.before-042" }
+}
 foreach($f in $files){
   $url="$raw/"+$f[0]; $out=Join-Path $dst $f[1]
   $response=Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 30
@@ -35,7 +42,7 @@ if(!(Test-Path $backup)){ Copy-Item $path $backup }
 $text=[System.IO.File]::ReadAllText($backup)
 
 $patches=@(
- @('version annoncee','"0.38-live-rotation"','"0.41-agent-local"'),
+ @('version annoncee','"0.38-live-rotation"','"0.42-agent-local"'),
  @('resultat network capturable','return new JSONObject().put("wifi",lp==null?"absent":lp.toString())','JSONObject answer=new JSONObject().put("wifi",lp==null?"absent":lp.toString())'),
  @('fusion de la reponse agent',".put(`"video_authorizations`",VideoAutomation.confirmations);}",".put(`"video_authorizations`",VideoAutomation.confirmations);`n            JSONObject agent=WatchAgent.handle(this,p);`n            if(agent!=null)answer.put(`"agent`",agent);`n            return answer;}"),
  @('champ de reprise','volatile boolean alive=false,screen=false;',"volatile boolean alive=false,screen=false;`n    volatile boolean resumePending=true;"),
@@ -50,9 +57,20 @@ foreach($p in $patches){
 }
 [System.IO.File]::WriteAllText($path,$text,(New-Object System.Text.UTF8Encoding $false))
 
+# --- correctif cible sur ScreenStreamService.java : image de confirmation plus rapide ---
+$video=Join-Path $dst 'src\corp\bewolf\atlasmobile\ScreenStreamService.java'
+$videoBackup="$video.before-042"
+if(!(Test-Path $videoBackup)){ Copy-Item $video $videoBackup }
+$vtext=[System.IO.File]::ReadAllText($videoBackup)
+$anchor='KEY_REPEAT_PREVIOUS_FRAME_AFTER,1_000_000L'
+if(([regex]::Matches($vtext,[regex]::Escape($anchor))).Count -ne 1){ throw 'Ancre de repetition d image introuvable ou multiple' }
+$vtext=$vtext.Replace($anchor,'KEY_REPEAT_PREVIOUS_FRAME_AFTER,250_000L')
+[System.IO.File]::WriteAllText($video,$vtext,(New-Object System.Text.UTF8Encoding $false))
+Write-Output 'correctif repetition d image 1 s -> 250 ms : 1 occurrence'
+
 # --- verifications apres correctifs ---
 $final=[System.IO.File]::ReadAllText($path)
-$expected=@('"0.41-agent-local"','JSONObject answer=new JSONObject()','WatchAgent.handle(this,p)',
+$expected=@('"0.42-agent-local"','JSONObject answer=new JSONObject()','WatchAgent.handle(this,p)',
             'WatchAgent.tick(this,resumePending)','volatile boolean resumePending=true;','return answer;}')
 foreach($e in $expected){ if($final.IndexOf($e) -lt 0){ throw "Verification echouee : $e absent" } }
 if($final.IndexOf('0.38-live-rotation') -ge 0){ throw 'Version 0.38 encore annoncee' }
