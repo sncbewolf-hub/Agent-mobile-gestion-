@@ -420,3 +420,101 @@ partie. Les mails classes en courrier indesirable ne sont jamais notifies.
 
 Les echecs precedents (`T154B`, `T154C`, `T154D` cote Outlook) s'expliquent tous par ce
 reglage : ces mails arrivaient hors boite Prioritaire.
+
+---
+
+# Campagne 3 — 0.42 puis 0.43 : enchainement des actions (P3) et image d'apres action (P4)
+
+GO Sigma du 29/11/2026 sur les points P3 et P4 de la revue T155. Scenario de mesure identique
+avant et apres : accueil, appui sur « Telephone », attente de l'ecran du composeur, chaque
+action rendant une image. Video active, telephone en 5G.
+
+## Ce qui a ete livre
+
+| Element | 0.41 | 0.43 |
+|---|---|---|
+| Cible d'un appui | resolue sur le PC apres une lecture d'ecran complete | resolue sur le telephone, dans la meme commande |
+| Attente de l'ecran attendu | relecture complete depuis le PC toutes les 40 ms | evaluee sur le telephone |
+| Allers-retours par action | 2, plus un par tour d'attente | 1 |
+| Lecture de l'arbre | cache du service, parfois perime | cache vide avant chaque lecture |
+| Resultat d'une action | `ok` | `ok`, geometrie, paquet au premier plan, instant de fin du geste, temps passes sur le telephone |
+| Image d'apres action | premiere image arrivee apres l'accuse | image sortie de l'encodeur apres la fin du geste, horloge du telephone |
+
+Fichiers : `AtlasAssist.java`, `atlas_accessibility.xml`, deux correctifs dans
+`ScreenStreamService.java` ; cote PC `live_control.py`, `live_frames.py`, quatre lignes de
+`h264_relay.py`. Sauvegardes `.before-042` de chacun.
+
+## Pourquoi 0.43 et non 0.42
+
+La 0.42 comparait la fin du geste a l'horodatage que l'encodeur pose sur les images. Le test
+reel a montre que cet horodatage **ne suit pas l'heure reelle** sur ce telephone :
+
+| Situation | Horodatage de la derniere image moins fin du geste |
+|---|---|
+| Ecran fixe depuis 3,3 s | +141 ms au debut, +204 ms a la fin : il n'avance que de 63 ms |
+| Juste apres un appui suivant 5 s d'ecran fixe | −5 254 ms |
+| 1,4 s plus tard, 28 images apres | −40 ms : il rattrape progressivement |
+
+Consequence mesuree en 0.42 : la garde expirait au bout de 2,5 s, enchainement median
+6 949 ms contre 2 994 ms en 0.41. La 0.43 horodate chaque image avec l'horloge monotone du
+telephone a sa sortie de l'encodeur (`ScreenStreamService.java:388`), et le PC exige une image
+sortie au moins 100 ms apres la fin du geste.
+
+## Verifications sur l'appareil
+
+| Verification | Resultat |
+|---|---|
+| Appui par cible, un seul aller-retour, sans video | 430 ms au total ; attente atteinte en 93 ms, 1 lecture |
+| Lecture immediate apres l'action | ecran a jour (composeur), 185 ms |
+| Cible absente | refusee avant tout geste, ecran inchange |
+| Attente non atteinte | action faite, `matched: false`, rien de rejoue |
+| Condition invalide | refusee avant le geste |
+| Application changee entre la vue et le geste | refusee : « Application changee depuis la vue » (cas reel, telephone utilise par Sigma pendant le test) |
+| Arret video independant | `video_phase: idle`, `pilotage_state: ready` |
+| Veille 0.41 | ecouteur connecte, `content_export: "jamais"`, sonde du mail Outlook `T154E` toujours trouvee |
+| Tests JVM | 54 / 54 |
+
+## Mesures d'enchainement, video active
+
+| | 0.41 (8 passages) | 0.43 (5 passages) |
+|---|---|---|
+| Appui + ecran attendu + image, mediane | 1 730 ms | **995 ms** |
+| Accueil + image, mediane | 1 209 ms | **1 983 ms** |
+| Enchainement complet, mediane | 2 994 ms | 2 851 ms |
+| Garde de l'image | arrivee (non garantie) | horloge du telephone, 9 fois sur 10 |
+
+Sans video, en 0.43, sur 12 passages : appui + ecran attendu 479 ms en mediane, accueil +
+ecran attendu 344 ms.
+
+Lecture honnete :
+
+- **P3 tient ses promesses** : un aller-retour, 258 a 352 ms de travail sur le telephone pour
+  un appui avec attente.
+- **P4 est correct mais ne rend pas l'ensemble plus rapide.** L'image rendue est desormais
+  reellement posterieure au geste. Elle arrive en 250 a 480 ms, contre 62 a 94 ms pour une
+  image qui n'etait pas garantie. Sur ecran fixe, l'encodeur ne repete pas les images toutes
+  les 250 ms comme demande (intervalles observes jusqu'a 1,5 s), d'ou une attente expiree sur
+  dix.
+- **L'enchainement complet n'est pas ameliore de facon mesurable** : 2 851 ms contre 2 994,
+  ecart inferieur a la dispersion, avec seulement 5 passages et un telephone utilise en meme
+  temps.
+- **Le frein mesure est maintenant le reseau quand la video tourne** : une commande qui coute
+  258 a 352 ms sur le telephone en prend 500 a 1 078 vue du PC. C'est le sujet des points P5
+  et P8 de la revue, non traites ici.
+
+## Incidents
+
+1. Le recepteur video du PC, arrete pour recharger son code, n'a pas ete relance aussitot. La
+   video du telephone a tourne dans le vide quelques minutes et les commandes en ont ete
+   ralenties. Recepteur relance en fin d'intervention.
+2. La premiere installation de la 0.42 a ete interrompue par le verrouillage de l'ecran ; elle
+   s'est terminee apres deverrouillage.
+3. Les tests a l'ecran se sont croises avec l'utilisation du telephone par Sigma. Ils ont ete
+   arretes ; la mesure 0.43 ne compte que 5 passages au lieu de 8.
+
+## Retour arriere
+
+- PC : `python apply_042_pc.py x --restore` remet `live_control.py`, `live_frames.py` et
+  `h264_relay.py` dans leur etat d'avant, puis arrete le recepteur pour qu'il recharge.
+- Telephone : les fichiers d'avant sont dans le staging en `.before-042`. Android refusant un
+  numero de version inferieur, le retour consiste a les recompiler avec un numero superieur a 43.
