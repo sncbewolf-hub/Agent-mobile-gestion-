@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="corp.bewolf.atlasmobile" android:versionCode="39" android:versionName="0.39-agent-local">
+<uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35"/>
+<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+<uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+<uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<uses-permission android:name="android.permission.WAKE_LOCK"/>
+<!-- SMS reception and recovery of what arrived while the application was stopped.
+     Both are runtime permissions asked in the Veille screen; a refusal only reduces
+     SMS detection to the notification path. No SEND_SMS: this agent cannot send. -->
+<uses-permission android:name="android.permission.RECEIVE_SMS"/>
+<uses-permission android:name="android.permission.READ_SMS"/>
+<!-- Explicit visibility of the applications the owner may ask to open, instead of the
+     QUERY_ALL_PACKAGES permission which would expose the whole installed list. -->
+<queries>
+<package android:name="com.google.android.gm"/>
+<package android:name="com.microsoft.office.outlook"/>
+<package android:name="ch.protonmail.android"/>
+<package android:name="com.fsck.k9"/>
+<package android:name="com.yahoo.mobile.client.android.mail"/>
+<package android:name="com.samsung.android.email.provider"/>
+<package android:name="com.google.android.apps.messaging"/>
+<package android:name="com.android.mms"/>
+<package android:name="com.whatsapp"/>
+<package android:name="org.thoughtcrime.securesms"/>
+<package android:name="org.telegram.messenger"/>
+<package android:name="com.microsoft.teams"/>
+<package android:name="com.Slack"/>
+<package android:name="com.linkedin.android"/>
+<package android:name="com.google.android.deskclock"/>
+<package android:name="com.google.android.calendar"/>
+<package android:name="com.android.settings"/>
+</queries>
+<application android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:usesCleartextTraffic="true" android:label="Pilotage Pixel A" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar">
+<activity android:name=".GatewayActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+<service android:name=".GatewayService" android:exported="false" android:foregroundServiceType="specialUse"><property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled phone screen remote assistance with visible STOP notification" /></service>
+<activity android:name=".VideoActivity" android:exported="false"/>
+<service android:name=".ScreenStreamService" android:exported="false" android:foregroundServiceType="mediaProjection"/>
+<service android:name=".AtlasAssist" android:label="Pilotage du telephone" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:exported="true"><intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter><meta-data android:name="android.accessibilityservice" android:resource="@xml/atlas_accessibility" /></service>
+<receiver android:name=".GatewayBootReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>
+<activity android:name=".WatchActivity" android:exported="false"/>
+<service android:name=".WatchListener" android:label="Veille du Pixel - mails, SMS et messages" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true"><intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter></service>
+<!-- Only the Android telephony stack may deliver this broadcast. -->
+<receiver android:name=".SmsWatcher" android:exported="true" android:permission="android.permission.BROADCAST_SMS"><intent-filter android:priority="100"><action android:name="android.provider.Telephony.SMS_RECEIVED"/></intent-filter></receiver>
+<!-- Confirmation of a sensitive action: local to the phone, never remote. -->
+<receiver android:name=".ConfirmReceiver" android:exported="false"><intent-filter><action android:name="corp.bewolf.atlasmobile.CONFIRM"/></intent-filter></receiver>
+</application>
+</manifest>
