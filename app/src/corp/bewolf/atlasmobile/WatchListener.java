@@ -8,8 +8,6 @@ import android.os.Bundle;
 import android.os.Parcelable;
 import android.service.notification.*;
 
-import java.util.List;
-
 /**
  * Local notification observer. Uses the normal Android notification-access grant of the
  * device owner and never opens a network connection of its own.
@@ -107,22 +105,23 @@ public class WatchListener extends NotificationListenerService {
             long when = n.when > 0 ? n.when : sbn.getPostTime();
 
             int recorded = 0;
-            // Each pending message of a conversation is a separate incoming event.
-            Notification.MessagingStyle style = messaging(n);
-            if (style != null) {
-                List<Notification.MessagingStyle.Message> messages = style.getMessages();
-                if (messages != null && !messages.isEmpty()) {
-                    String group = WatchLogic.clip(style.getConversationTitle(), 120);
-                    if (group.isEmpty()) group = conversation;
-                    for (Notification.MessagingStyle.Message message : messages) {
-                        String sender = sender(message);
-                        String body = WatchLogic.clip(message.getText(), 1000);
-                        long time = message.getTimestamp() > 0 ? message.getTimestamp() : when;
-                        if (store.record(kind, app, group, time,
-                                sender.isEmpty() ? title : sender, body, sender, source)) recorded++;
-                    }
-                    return recorded;
+            // Each pending message of a conversation is a separate incoming event. The
+            // framework Notification carries them in EXTRA_MESSAGES; the AndroidX helper
+            // extractMessagingStyleFromNotification does not exist in android.app.
+            Parcelable[] messages = extras.getParcelableArray(Notification.EXTRA_MESSAGES);
+            if (messages != null && messages.length > 0) {
+                for (Parcelable item : messages) {
+                    if (!(item instanceof Bundle)) continue;
+                    Bundle message = (Bundle) item;
+                    String body = WatchLogic.clip(message.getCharSequence(KEY_TEXT), 1000);
+                    String sender = sender(message);
+                    if (body.isEmpty() && sender.isEmpty()) continue;
+                    long time = message.getLong(KEY_TIME, 0);
+                    if (time <= 0) time = when;
+                    if (store.record(kind, app, conversation, time,
+                            sender.isEmpty() ? title : sender, body, sender, source)) recorded++;
                 }
+                return recorded;
             }
             // Bundled mail clients post one summary holding several lines.
             CharSequence[] lines = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES);
@@ -145,18 +144,19 @@ public class WatchListener extends NotificationListenerService {
         }
     }
 
-    private Notification.MessagingStyle messaging(Notification n) {
-        try { return Notification.MessagingStyle.extractMessagingStyleFromNotification(n); }
-        catch (Exception unsupported) { return null; }
-    }
+    /** Keys of one MessagingStyle entry, stable in the Android notification bundle. */
+    static final String KEY_TEXT = "text", KEY_TIME = "time",
+        KEY_SENDER = "sender", KEY_SENDER_PERSON = "sender_person";
 
-    private String sender(Notification.MessagingStyle.Message message) {
+    private String sender(Bundle message) {
         try {
-            Person person = message.getSenderPerson();
-            if (person != null && person.getName() != null) return WatchLogic.clip(person.getName(), 120);
+            Parcelable person = message.getParcelable(KEY_SENDER_PERSON);
+            if (person instanceof Person) {
+                CharSequence name = ((Person) person).getName();
+                if (name != null) return WatchLogic.clip(name, 120);
+            }
         } catch (Exception ignored) { }
-        try { return WatchLogic.clip(message.getSender(), 120); }
-        catch (Exception ignored) { return ""; }
+        return WatchLogic.clip(message.getCharSequence(KEY_SENDER), 120);
     }
 
     /** A summary is only redundant when one of its children is really present. */

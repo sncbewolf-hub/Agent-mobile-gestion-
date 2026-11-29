@@ -75,7 +75,7 @@ public final class WatchStore extends SQLiteOpenHelper {
     public void onDowngrade(SQLiteDatabase db, int before, int after) { migration = "downgrade_refused"; }
     private void add(SQLiteDatabase db, String table, String column) {
         try { db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + column); }
-        catch (SQLException already) { /* column already present */ }
+        catch (Exception already) { /* column already present */ }
     }
 
     SharedPreferences preferences() { return context.getSharedPreferences("atlas_watch", 0); }
