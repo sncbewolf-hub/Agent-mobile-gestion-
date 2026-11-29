@@ -384,3 +384,39 @@ toutes cote Outlook ou Hotmail, non verifiables depuis la passerelle sans lire d
   Pixel dans l'intervalle ou le reglage est annonce change.
 
 **Reception dans Outlook : toujours non validee.**
+
+## Reception Outlook/Hotmail : validee le 29/11/2026 a 21:42
+
+Verification faite dans Outlook sur le Pixel, sur GO de Sigma :
+
+- le mail `T154D` etait bien arrive (compte `sncbewolf@hotmail.fr` present, recu a 21:30) :
+  le courrier arrivait, seule la notification manquait ;
+- Outlook, Parametres, Notifications, compte `sncbewolf@hotmail.fr`, ligne « De » :
+  **« Boite de reception Prioritaire uniquement »** etait coche. Le changement annonce
+  n'avait pas ete pris en compte sur le Pixel ;
+- reglage passe a **« Tout le courrier »**, verifie par capture de l'ecran de reglages.
+
+Test final, Outlook quitte, mail vers `sncbewolf@hotmail.fr`, marqueur `T154E-OUTLOOK-6X2CD9` :
+
+```json
+{"found":true,"matches":[{"id":171,"time":1795984934332,"event_time":1795984934001,
+ "kind":"email","app":"com.microsoft.office.outlook","sources":"notification,sweep",
+ "digest8":"9ec4b04c"}]}
+```
+
+- journalise **331 ms** apres la notification, classe `email`, puis relu par le balayage sans
+  doublon ;
+- inventaire : le resume de groupe Outlook est ecarte (`resume_avec_enfant`) et l'enfant
+  porteur du message est `retenue` ;
+- compteur Outlook `notifications` : 0 puis 2.
+
+**Statut : detection automatique validee sur les deux comptes**, Gmail (marqueur
+`T154B-GMAIL-9K2QX7`) et Hotmail via Outlook (marqueur `T154E-OUTLOOK-6X2CD9`). Aucun titre
+ni contenu exporte.
+
+Condition a retenir : la detection des mails repose sur les notifications. Si une application
+de courrier est reglee pour ne notifier qu'une partie des messages, l'agent ne voit que cette
+partie. Les mails classes en courrier indesirable ne sont jamais notifies.
+
+Les echecs precedents (`T154B`, `T154C`, `T154D` cote Outlook) s'expliquent tous par ce
+reglage : ces mails arrivaient hors boite Prioritaire.
