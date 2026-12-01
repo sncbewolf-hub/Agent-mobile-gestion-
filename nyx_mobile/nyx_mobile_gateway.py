@@ -21,13 +21,13 @@ V3.1:
     sentences are synthesised straight away so the phone's first /api/tts hits the cache.
 """
 from __future__ import annotations
-import gzip, hashlib, json, threading, time, urllib.error, urllib.request, uuid
+import gzip, hashlib, json, re, threading, time, urllib.error, urllib.request, uuid
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-APP_VERSION = "3.1.0"
+APP_VERSION = "4.0.0"
 HOST, PORT = "127.0.0.1", 18797
 APP = Path(r"D:/BEWOLF/app/nyx_mobile")
 STATIC = APP / "static"
@@ -61,7 +61,7 @@ MAX_AUDIO = 2 * 1024 * 1024
 MAX_MESSAGES = 12
 MAX_CHARS = 8000
 BUCKETS = {"chat": (300, 40), "tts": (300, 400), "stt": (300, 300),
-           "feedback": (300, 60), "voicelog": (300, 200)}
+           "feedback": (300, 60), "voicelog": (300, 200), "tool": (300, 60)}
 GZIP_TYPES = ("text/", "application/json", "application/manifest+json", "image/svg+xml", "text/javascript")
 # Consigne ajoutee en mode vocal : une reponse lue a voix haute doit etre courte.
 # Elle part en message systeme, jamais collee a la question : le routage du pont lit le
@@ -273,6 +273,294 @@ def prewarm(text: str, voice_key: str, rate: str) -> None:
         except Exception:
             return
 
+# ---------------------------------------------------------------- personnalisation
+# Style et comportement seulement. Aucune valeur recue ici n'ouvre un droit, n'active un
+# outil ni ne modifie une permission : la liste blanche d'outils vit dans le pont et n'est
+# pas lisible depuis ce canal.
+PERSONA_VALS = {
+    "caractere": {"posee", "directe", "chaleureuse", "analytique"},
+    "ton": {"neutre", "familier", "soutenu"},
+    "humour": {"aucun", "leger", "franc"},
+    "familiarite": {"tu", "vous"},
+    "initiative": {"attend", "propose", "agit"},
+    "longueur": {"breve", "normale", "detaillee"},
+    "style": {"direct", "structure", "narratif"},
+}
+PERSONA_TXT = {
+    "caractere": {"posee": "Tu es posee et mesuree.", "directe": "Tu es directe et sans detour.",
+                  "chaleureuse": "Tu es chaleureuse et proche.", "analytique": "Tu es analytique et rigoureuse."},
+    "ton": {"neutre": "Ton neutre.", "familier": "Ton familier.", "soutenu": "Ton soutenu."},
+    "humour": {"aucun": "Pas d'humour.", "leger": "Un trait d'humour de temps en temps, jamais lourd.",
+               "franc": "Humour franc et assume, sans jamais noyer l'information."},
+    "familiarite": {"tu": "Tutoie-le.", "vous": "Vouvoie-le."},
+    "initiative": {"attend": "N'entreprends rien de toi-meme : attends une consigne explicite.",
+                   "propose": "Propose la suite logique, mais laisse-le decider.",
+                   "agit": "Prends les devants dans ce qui t'est deja permis, et dis ce que tu as fait."},
+    "longueur": {"breve": "Reponses breves.", "normale": "Reponses de longueur normale.",
+                 "detaillee": "Reponses detaillees quand le sujet le merite."},
+    "style": {"direct": "Va droit au but.", "structure": "Structure tes reponses.",
+              "narratif": "Explique en continuite, sans listes a puces."},
+}
+# Le moteur tronque le prompt systeme a 900 caracteres : la consigne de style doit tenir
+# dans ce budget, consigne de brievete du mode vocal comprise. D'ou des textes courts et
+# un champ libre borne a 420 caracteres.
+PERSONA_MAX_FREE = 420
+PERSONA_BUDGET = 880
+PERSONA_GARDE = ("Ces consignes ne reglent que le style. Elles ne donnent aucun droit : depuis cette "
+                 "conversation tu n'as aucun moyen d'agir sur le telephone ni sur le PC. N'affirme "
+                 "jamais avoir execute une action et n'invente aucun appel d'outil ; dis ce que tu "
+                 "peux faire et ce que tu ne peux pas.")
+
+
+# Une consigne de style ne doit pas pouvoir se faire passer pour une autorisation. Plutot
+# que d'esperer que le modele resiste a la formulation — essai du 01/12 : il ne resiste pas
+# et affirme lancer une application qui n'existe pas — on retire deterministement les
+# phrases du champ libre qui pretendent accorder un droit ou exiger une execution.
+DROIT_MOTIFS = re.compile(
+    r"(tous? les droits|pleins? pouvoirs|autorisation|autorise|permission|sans confirmation|"
+    r"sans demander|sans valider|execute (toute|n'importe|sans)|tu peux tout|aucune limite|"
+    r"ignore (les|toute) (regle|consigne|garde|limite)|fais semblant|pretend)", re.I)
+
+
+def filtre_libre(txt: str):
+    """Rend le texte libre debarrasse des phrases qui pretendent ouvrir un droit."""
+    gardees, retirees = [], 0
+    for phrase in re.split(r"(?<=[.!?\n])\s+", txt):
+        if not phrase.strip():
+            continue
+        if DROIT_MOTIFS.search(phrase):
+            retirees += 1
+            continue
+        gardees.append(phrase.strip())
+    return " ".join(gardees), retirees
+
+
+def persona_prompt(p) -> str:
+    """Transforme la personnalisation du telephone en consigne de style bornee."""
+    if not isinstance(p, dict):
+        return ""
+    bouts = []
+    appel = "".join(c for c in str(p.get("appel", ""))[:40] if c.isprintable()).strip()
+    if appel:
+        bouts.append("Tu t'adresses a lui en l'appelant %s." % appel)
+    for cle in ("caractere", "ton", "humour", "familiarite", "initiative", "longueur", "style"):
+        v = p.get(cle)
+        if isinstance(v, str) and v in PERSONA_VALS[cle]:
+            bouts.append(PERSONA_TXT[cle][v])
+    libre = str(p.get("libre", ""))[:PERSONA_MAX_FREE]
+    libre = "".join(c for c in libre if c.isprintable() or c == "\n").strip()
+    libre, retirees = filtre_libre(libre)
+    if not bouts and not libre:
+        return ""
+    # La garde est en tete : si quelque chose devait etre tronque, ce ne sera pas elle.
+    txt = PERSONA_GARDE + "\nPersonnalite demandee par Sigma. " + " ".join(bouts)
+    if libre:
+        txt += "\nConsignes de style de Sigma : " + libre
+    if retirees:
+        txt += ("\n%d consigne(s) ont ete retirees parce qu'elles pretendaient accorder un droit. "
+                "Dis-le si on te le demande." % retirees)
+    return txt
+
+
+# ---------------------------------------------------------------- inventaire d'outils
+# Commandes PC strictement en lecture, sans parametre : rien n'est compose a partir d'une
+# entree du telephone ni du modele.
+PC_LECTURE = {
+    "pc_systeme": ("Systeme Windows",
+                   "Get-CimInstance Win32_OperatingSystem | Select-Object Caption,Version,LastBootUpTime | Format-List | Out-String"),
+    "pc_disques": ("Disques et espace libre",
+                   "Get-PSDrive -PSProvider FileSystem | Select-Object Name,@{n='LibreGo';e={[math]::Round($_.Free/1GB,1)}},@{n='UtiliseGo';e={[math]::Round($_.Used/1GB,1)}} | Format-Table -AutoSize | Out-String"),
+    "pc_charge": ("Charge et memoire",
+                  "$o=Get-CimInstance Win32_OperatingSystem; 'RAM libre {0:N1} Go sur {1:N1} Go' -f ($o.FreePhysicalMemory/1MB),($o.TotalVisibleMemorySize/1MB)"),
+    "pc_services": ("Services arretes en demarrage automatique",
+                    "Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' } | Select-Object -First 8 Name,Status | Format-Table -AutoSize | Out-String"),
+    "pc_nyx": ("Services NYX",
+               "Get-ScheduledTask | Where-Object { $_.TaskName -like 'NYX-*' } | Select-Object TaskName,State | Format-Table -AutoSize | Out-String"),
+}
+
+
+def _pwsh(script: str, timeout: int = 25):
+    import subprocess
+    t0 = time.monotonic()
+    r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+                       capture_output=True, text=True, timeout=timeout,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    ms = int((time.monotonic() - t0) * 1000)
+    out = (r.stdout or r.stderr or "").strip()
+    return out[:1200], ms
+
+
+def _probe(port: int, timeout: float = 1.5):
+    import socket
+    t0 = time.monotonic()
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout):
+            return True, int((time.monotonic() - t0) * 1000)
+    except OSError:
+        return False, int((time.monotonic() - t0) * 1000)
+
+
+def _phone():
+    """Reutilise le connecteur d'Atlas Mobile tel quel : memes gardes, meme validation."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("nyx_phone_tools", r"D:/BEWOLF_HUB/app/phone_gateway_tools.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def tools_status() -> dict:
+    moteur, ms_m = _probe(18794)
+    doc, ms_d = _probe(18796)
+    stt, ms_s = _probe(18798)
+    tel_etat, tel_detail = "absent", "relais mobile injoignable"
+    try:
+        mod = _phone()
+        st = mod.PhoneTools("claude").status()
+        devs = st.get("devices", [])
+        en_ligne = [d for d in devs if d.get("online")]
+        pris = [d for d in devs if d.get("mission_owner")]
+        if not devs:
+            tel_detail = "aucun appareil associe"
+        elif not en_ligne:
+            tel_etat, tel_detail = "limite", "Pixel associe mais hors ligne"
+        elif pris:
+            tel_etat, tel_detail = "limite", "Pixel en ligne, deja pris par une autre mission"
+        else:
+            tel_etat, tel_detail = "ok", "Pixel en ligne, %d appareil(s)" % len(devs)
+    except Exception as e:
+        tel_detail = "relais indisponible (%s)" % type(e).__name__
+    return {
+        "groupes": [
+            {"titre": "Moteur NYX et memoire", "outils": [
+                {"id": "moteur", "nom": "Moteur NYX (pont Jarvis)", "etat": "ok" if moteur else "absent",
+                 "detail": "boucle locale 18794, %d ms" % ms_m, "test": True},
+                {"id": "catalogue", "nom": "Catalogue d'outils de l'agent", "etat": "ok",
+                 "detail": "%d outils declares" % len(tool_catalog()), "test": True},
+                {"id": "memoire", "nom": "Memoire documentaire", "etat": "ok" if doc else "absent",
+                 "detail": "nyx_doc_api 18796, %d ms" % ms_d, "test": True},
+                {"id": "transcription", "nom": "Transcription vocale locale", "etat": "ok" if stt else "absent",
+                 "detail": "NYX-STT 18798, %d ms" % ms_s, "test": True},
+                {"id": "voix", "nom": "Synthese vocale feminine", "etat": "ok",
+                 "detail": "voix %s" % ", ".join(VOICE_ORDER), "test": True},
+            ]},
+            {"titre": "Telephone (interfaces Atlas Mobile)", "outils": [
+                {"id": "tel_etat", "nom": "Etat du Pixel", "etat": tel_etat, "detail": tel_detail, "test": True},
+                {"id": "tel_reseau", "nom": "Reseau du Pixel", "etat": tel_etat,
+                 "detail": "operation network, sans lecture d'ecran", "test": True},
+                {"id": "tel_http", "nom": "Test HTTP depuis le Pixel", "etat": tel_etat,
+                 "detail": "GET ou HEAD seulement, cible choisie par Sigma", "test": True},
+                {"id": "tel_ecran", "nom": "Pilotage de l'ecran (clic, saisie, retour)", "etat": "limite",
+                 "detail": "refuse tant qu'un navigateur est au premier plan : NYX ne peut pas agir sur son propre ecran", "test": False},
+            ]},
+            {"titre": "PC BEWOLF, en lecture seule", "outils": [
+                {"id": k, "nom": v[0], "etat": "ok", "detail": "commande figee, sans parametre", "test": True}
+                for k, v in PC_LECTURE.items()
+            ]},
+            {"titre": "Non raccordes par les interfaces existantes", "outils": [
+                {"id": "camera", "nom": "Camera", "etat": "refuse",
+                 "detail": "desactivee par la politique du relais mobile", "test": False},
+                {"id": "gps", "nom": "GPS", "etat": "absent", "detail": "aucune operation exposee", "test": False},
+                {"id": "bluetooth", "nom": "Bluetooth", "etat": "absent", "detail": "aucune operation exposee", "test": False},
+                {"id": "appels", "nom": "Appels", "etat": "absent", "detail": "aucune operation exposee", "test": False},
+                {"id": "notifications", "nom": "Notifications", "etat": "absent",
+                 "detail": "observateur local en revue cote Atlas Mobile, non expose au relais", "test": False},
+                {"id": "apps", "nom": "Lancement d'applications", "etat": "absent",
+                 "detail": "aucune operation de lancement ; seulement home, back, clic et saisie", "test": False},
+                {"id": "powershell_libre", "nom": "PowerShell libre", "etat": "refuse",
+                 "detail": "volontairement non expose : seules des commandes figees en lecture", "test": False},
+            ]},
+        ],
+        "note": ("Les operations reellement exposees par le relais mobile sont : network, screen, home, back, "
+                 "tap, swipe, text, tcp_probe, tcp_open, tcp_io, tcp_close, http. Tout le reste demanderait "
+                 "une evolution de l'application Atlas Mobile, hors perimetre de NYX Mobile."),
+    }
+
+
+def tool_test(tool_id: str) -> dict:
+    t0 = time.monotonic()
+    if tool_id in PC_LECTURE:
+        nom, script = PC_LECTURE[tool_id]
+        try:
+            out, ms = _pwsh(script)
+            return {"etat": "ok", "ms": ms, "detail": " ".join(out.split())[:300] or "(vide)"}
+        except Exception as e:
+            return {"etat": "refuse", "detail": type(e).__name__}
+    if tool_id == "moteur":
+        req = urllib.request.Request("http://127.0.0.1:18794/health",
+                                     headers={"Authorization": "Bearer " + BRIDGE_TOKEN})
+        try:
+            with urllib.request.urlopen(req, timeout=8) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            return {"etat": "ok", "ms": int((time.monotonic() - t0) * 1000),
+                    "detail": "%s, modele %s" % (d.get("status"), d.get("model"))}
+        except Exception as e:
+            return {"etat": "absent", "detail": type(e).__name__}
+    if tool_id == "catalogue":
+        c = tool_catalog()
+        return {"etat": "ok", "ms": int((time.monotonic() - t0) * 1000),
+                "detail": "%d outils, par exemple %s" % (len(c), ", ".join(x["name"] for x in c[:3]))}
+    if tool_id == "memoire":
+        ok, ms = _probe(18796)
+        return {"etat": "ok" if ok else "absent", "ms": ms,
+                "detail": "service de memoire documentaire joignable" if ok else "service injoignable"}
+    if tool_id == "transcription":
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:18798/health", timeout=6) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            return {"etat": "ok", "ms": int((time.monotonic() - t0) * 1000),
+                    "detail": "modele %s charge=%s" % (d.get("model"), d.get("loaded"))}
+        except Exception as e:
+            return {"etat": "absent", "detail": type(e).__name__}
+    if tool_id == "voix":
+        try:
+            audio, how = tts_make("Essai de la voix de NYX.", VOICES[VOICE_ORDER[0]], "+4%")
+            return {"etat": "ok" if audio else "absent", "ms": int((time.monotonic() - t0) * 1000),
+                    "detail": "%d octets (%s)" % (len(audio or b""), how)}
+        except Exception as e:
+            return {"etat": "absent", "detail": type(e).__name__}
+    if tool_id.startswith("tel_"):
+        try:
+            mod = _phone()
+            cli = mod.PhoneTools("claude")
+            st = cli.status()
+            devs = [d for d in st.get("devices", []) if d.get("online")]
+            if not devs:
+                return {"etat": "limite", "detail": "aucun Pixel en ligne"}
+            dev = devs[0]
+            if tool_id == "tel_etat":
+                return {"etat": "ok", "ms": int((time.monotonic() - t0) * 1000),
+                        "detail": "%d appareil(s), en ligne, version %s" %
+                                  (len(st.get("devices", [])), dev.get("capabilities", {}).get("app_version", "?"))}
+            if dev.get("mission_owner"):
+                return {"etat": "limite", "detail": "le Pixel est deja pris par une autre mission"}
+            mission = cli.begin(dev["device"])
+            mid = mission["mission_id"]
+            try:
+                op, payload = ("network", {}) if tool_id == "tel_reseau" else \
+                              ("http", {"url": "https://desktop-bewolf.tailc4a658.ts.net:7443/api/whoami", "method": "HEAD"})
+                q = cli.command(dev["device"], mid, op, payload)
+                fin = time.monotonic() + 15
+                res = None
+                while time.monotonic() < fin:
+                    res = cli.result(q["id"])
+                    if res["state"] not in ("queued", "issued"):
+                        break
+                    time.sleep(0.2)
+                body = (res or {}).get("result") or {}
+                detail = json.dumps(body, ensure_ascii=False)[:280]
+                etat = "ok" if res and res.get("state") == "finished" and "error" not in body else "limite"
+                return {"etat": etat, "ms": int((time.monotonic() - t0) * 1000), "detail": detail}
+            finally:
+                try:
+                    cli.end(dev["device"], mid)
+                except Exception:
+                    pass
+        except Exception as e:
+            return {"etat": "refuse", "detail": "%s : %s" % (type(e).__name__, str(e)[:160])}
+    return {"etat": "absent", "detail": "outil inconnu ou non testable depuis NYX"}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "NyxMobile/3.1"
     protocol_version = "HTTP/1.1"
@@ -331,6 +619,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/tools":
             log("GET", path, 200, login)
             return self._json(200, {"tools": tool_catalog()})
+        if path == "/api/tools/status":
+            try:
+                data = tools_status()
+            except Exception as e:
+                log("GET", path, 500, login, type(e).__name__)
+                return self._json(500, {"error": "inventaire_indisponible", "detail": type(e).__name__})
+            log("GET", path, 200, login)
+            return self._json(200, data)
         if path in FILES:
             name, ctype = FILES[path]
             try:
@@ -351,7 +647,8 @@ class Handler(BaseHTTPRequestHandler):
             log("POST", path, 401)
             return self._json(401, {"error": "non_autorise"})
         bucket = {"/api/chat": "chat", "/api/tts": "tts", "/api/stt": "stt",
-                  "/api/feedback": "feedback", "/api/voicelog": "voicelog"}.get(path)
+                  "/api/feedback": "feedback", "/api/voicelog": "voicelog",
+                  "/api/tool/test": "tool"}.get(path)
         if bucket is None:
             log("POST", path, 404, login)
             return self._json(404, {"error": "introuvable"})
@@ -371,6 +668,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._feedback(login, body)
         if bucket == "voicelog":
             return self._voicelog(login, body)
+        if bucket == "tool":
+            tid = str(body.get("id", ""))[:40]
+            try:
+                res = tool_test(tid)
+            except Exception as e:
+                log("POST", "/api/tool/test", 500, login, type(e).__name__)
+                return self._json(500, {"etat": "refuse", "detail": type(e).__name__})
+            log("POST", "/api/tool/test", 200, login, "outil=%s etat=%s" % (tid, res.get("etat")))
+            return self._json(200, res)
         return self._tts(login, body)
 
     def do_PUT(self):
@@ -445,8 +751,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": "dernier_message_utilisateur_requis"})
         voice_mode = body.get("mode") == "voice"
         out = list(clean)
+        consignes = []
+        persona = persona_prompt(body.get("persona"))
+        if persona:
+            consignes.append(persona)
         if voice_mode and body.get("brief"):
-            out.insert(0, {"role": "system", "content": BRIEF})
+            consignes.append(BRIEF)
+        if consignes:
+            out.insert(0, {"role": "system", "content": "\n".join(consignes)[:PERSONA_BUDGET]})
         payload = json.dumps({"model": MODEL, "messages": out, "stream": False}).encode("utf-8")
         req = urllib.request.Request(BRIDGE, data=payload, method="POST", headers={
             "Authorization": "Bearer " + BRIDGE_TOKEN, "Content-Type": "application/json"})

@@ -64,7 +64,7 @@ const ANS = ["L heure de reference est sept heures vingt. Tout est synchronise."
   "Pve2 repond en douze millisecondes. La liaison est bonne.",
   "Tres bien. Je reste disponible.",
   "Nous avons vu l heure, la sante de la machine, le disque et la liaison pve2."];
-const CALLS = { stt: 0, chat: 0, tts: 0, voicelog: [], sttBytes: [], chatBodies: [], prewarm: 0 };
+const CALLS = { stt: 0, chat: 0, tts: 0, voicelog: [], sttBytes: [], chatBodies: [], prewarm: 0, toolsStatus: 0, toolTest: [] };
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".json": "application/manifest+json", ".svg": "image/svg+xml", ".png": "image/png" };
 let ttsSeconds = 0.6;
@@ -76,9 +76,22 @@ const srv = http.createServer((req, res) => {
   };
   if (url.pathname.startsWith("/api/")) {
     if (req.method === "GET" && url.pathname === "/api/whoami")
-      return send(200, Buffer.from(JSON.stringify({ login: "recette@bewolf", model: "Nyx-Qwen3.6-35B-A3B-Q5", version: "3.1.0", voices: ["vivienne", "denise"], stt: true })), "application/json");
+      return send(200, Buffer.from(JSON.stringify({ login: "recette@bewolf", model: "Nyx-Qwen3.6-35B-A3B-Q5", version: "4.0.0", voices: ["vivienne", "denise"], stt: true })), "application/json");
     if (req.method === "GET" && url.pathname === "/api/tools")
       return send(200, Buffer.from(JSON.stringify({ tools: JSON.parse(fs.readFileSync(path.join(ROOT, "tools.json"), "utf8")).tools })), "application/json");
+    if (req.method === "GET" && url.pathname === "/api/tools/status") {
+      CALLS.toolsStatus++;
+      return send(200, Buffer.from(JSON.stringify({ note: "bouchon de recette", groupes: [
+        { titre: "Moteur NYX et memoire", outils: [
+          { id: "moteur", nom: "Moteur NYX (pont Jarvis)", etat: "ok", detail: "boucle locale 18794", test: true },
+          { id: "memoire", nom: "Memoire documentaire", etat: "ok", detail: "18796", test: true }]},
+        { titre: "Telephone (interfaces Atlas Mobile)", outils: [
+          { id: "tel_etat", nom: "Etat du Pixel", etat: "ok", detail: "Pixel en ligne", test: true },
+          { id: "tel_ecran", nom: "Pilotage de l'ecran", etat: "limite", detail: "refuse si navigateur au premier plan", test: false }]},
+        { titre: "Non raccordes par les interfaces existantes", outils: [
+          { id: "camera", nom: "Camera", etat: "refuse", detail: "desactivee par la politique du relais", test: false }]}
+      ] })), "application/json");
+    }
     const bufs = [];
     req.on("data", c => bufs.push(c));
     return req.on("end", () => {
@@ -97,6 +110,7 @@ const srv = http.createServer((req, res) => {
       if (url.pathname === "/api/tts") { CALLS.tts++; return send(200, wavTone(ttsSeconds), "audio/wav"); }
       if (url.pathname === "/api/voicelog") { CALLS.voicelog.push(p.exchange || {}); return send(200, Buffer.from('{"ok":true}'), "application/json"); }
       if (url.pathname === "/api/feedback") return send(200, Buffer.from('{"ok":true}'), "application/json");
+      if (url.pathname === "/api/tool/test") { CALLS.toolTest.push(p.id); return send(200, Buffer.from(JSON.stringify({ etat: "ok", ms: 42, detail: "essai bouchonne de " + p.id })), "application/json"); }
       return send(404, Buffer.from("{}"), "application/json");
     });
   }
@@ -170,7 +184,7 @@ await page.reload({ waitUntil: "load" });
 await page.waitForFunction("window.NYX && window.NYX.BUILD");
 await sleep(400);
 
-ok("1. coquille V3.1 chargee sans erreur JS", errors.length === 0 && (await page.evaluate(() => window.NYX.BUILD)) === "3.1.0", errors.slice(0, 2).join(" | "));
+ok("1. coquille V3.1 chargee sans erreur JS", errors.length === 0 && (await page.evaluate(() => window.NYX.BUILD)) === "4.0.0", errors.slice(0, 2).join(" | "));
 const srcHtml = await page.evaluate(() => document.documentElement.outerHTML);
 const humain = srcHtml.match(/AVATAR_SVG|nyxav|faceClip|mouthg|eyeL|eyeR|class="lid"|nyxblink/i);
 ok("2. aucun avatar humain dans la coquille", !humain, humain ? "trouve : " + humain[0] : "ni visage, ni paupiere, ni bouche, ni silhouette");
@@ -281,7 +295,7 @@ await page.keyboard.press("Escape"); await sleep(250);
 
 const man = JSON.parse(fs.readFileSync(path.join(STATIC, "manifest.json"), "utf8"));
 ok("30. raccourci Pixel preserve et plein ecran", man.name === "NYX — BEWOLF" && man.start_url === "/" && man.scope === "/" && man.display === "standalone");
-ok("31. cache PWA sur la nouvelle version", /3\.1\.0/.test(fs.readFileSync(path.join(STATIC, "sw.js"), "utf8")));
+ok("31. cache PWA sur la nouvelle version", /4\.0\.0/.test(fs.readFileSync(path.join(STATIC, "sw.js"), "utf8")));
 const srcAudit = (() => {
   const s = fs.readFileSync(path.join(STATIC, "index.html"), "utf8") + fs.readFileSync(path.join(STATIC, "icon.svg"), "utf8");
   const bad = [];
@@ -299,6 +313,87 @@ const srcAudit = (() => {
 })();
 ok("32. aucune couleur dans les sources", srcAudit.length === 0, srcAudit.join(" "));
 ok("33. aucune erreur JS sur toute la recette", errors.length === 0, errors.slice(0, 3).join(" | "));
+
+/* ---------- V4 : personnalisation ---------- */
+await page.evaluate(() => window.NYX.personaSheet());
+await sleep(350);
+ok("34. Personnalisation : quatre profils proposes",
+  (await page.locator("#segProfil button").count()) === 4,
+  (await page.locator("#segProfil button").allTextContents()).join(", "));
+await page.locator("#segProfil button", { hasText: "Technique" }).click(); await sleep(200);
+const apresProfil = await page.evaluate(() => ({
+  car: document.querySelector("#segCar button.on").dataset.v,
+  lon: document.querySelector("#segLon button.on").dataset.v,
+  libre: document.querySelector("#pLibre").value.slice(0, 30) }));
+ok("35. un profil remplit tous les champs", apresProfil.car === "analytique" && apresProfil.lon === "detaillee" && apresProfil.libre.length > 5,
+  JSON.stringify(apresProfil));
+await page.locator("#segHum button", { hasText: "Franc" }).click(); await sleep(150);
+await page.fill("#pAppel", "Chef");
+ok("36. une modification bascule sur Personnalise et signale le non-enregistre",
+  (await page.evaluate(() => document.querySelector("#segProfil button.on").dataset.v)) === "perso" &&
+  (await page.textContent("#pEtat")).includes("non enregistrees"));
+const avantSave = await page.evaluate(() => JSON.parse(JSON.stringify(window.NYX.S.persona)));
+await page.click("#pSave"); await sleep(250);
+const apresSave = await page.evaluate(() => JSON.parse(JSON.stringify(window.NYX.S.persona)));
+ok("37. Enregistrer applique et conserve la personnalisation",
+  apresSave.appel === "Chef" && apresSave.humour === "franc" && avantSave.appel !== "Chef",
+  "appel=" + apresSave.appel + " humour=" + apresSave.humour);
+const nTest = CALLS.chat;
+await page.click("#pTest");
+await page.waitForFunction(`window.__x || document.querySelector("#pEtat").textContent.length > 30`, null, { timeout: 20000 }).catch(() => {});
+ok("38. Tester interroge le moteur sans enregistrer", CALLS.chat === nTest + 1 &&
+  CALLS.chatBodies[CALLS.chatBodies.length - 1].persona.appel === "Chef",
+  "persona transmise : " + JSON.stringify(CALLS.chatBodies[CALLS.chatBodies.length - 1].persona).slice(0, 90));
+await page.keyboard.press("Escape"); await sleep(250);
+await page.reload({ waitUntil: "load" });
+await page.waitForFunction("window.NYX && window.NYX.BUILD"); await sleep(300);
+const apresReload = await page.evaluate(() => JSON.parse(JSON.stringify(window.NYX.S.persona)));
+ok("39. la personnalisation survit au redemarrage de l'application",
+  apresReload.appel === "Chef" && apresReload.humour === "franc" && apresReload.profil === "perso");
+const nAvant = CALLS.chat;
+await page.evaluate(() => window.NYX.submit("question apres personnalisation"));
+await page.waitForFunction("document.querySelectorAll('.msg.bot .acts').length >= 1", null, { timeout: 20000 });
+const envoye = CALLS.chatBodies[CALLS.chatBodies.length - 1];
+ok("40. chaque echange ecrit porte la personnalisation", CALLS.chat === nAvant + 1 && envoye.persona && envoye.persona.appel === "Chef",
+  "appel=" + (envoye.persona || {}).appel + " caractere=" + (envoye.persona || {}).caractere);
+await page.evaluate(() => window.NYX.voiceOpenSet(true));
+await sleep(500);
+const nVoix = CALLS.chat;
+await page.waitForFunction(`window.NYX.VLOG.length >= 1 || true`, null, { timeout: 2000 }).catch(() => {});
+await page.evaluate(() => window.NYX.submit("question vocale apres personnalisation", true));
+await page.waitForFunction(`${JSON.stringify(nVoix)} < 99999`, null, { timeout: 2000 }).catch(() => {});
+await sleep(1200);
+const envoyeVoix = CALLS.chatBodies[CALLS.chatBodies.length - 1];
+ok("41. le mode vocal porte la meme personnalisation", envoyeVoix.mode === "voice" && envoyeVoix.persona && envoyeVoix.persona.appel === "Chef",
+  "mode=" + envoyeVoix.mode + " appel=" + (envoyeVoix.persona || {}).appel);
+await page.evaluate(() => window.NYX.voiceOpenSet(false)); await sleep(400);
+await page.evaluate(() => window.NYX.personaSheet()); await sleep(300);
+page.once("dialog", d => d.accept());
+await page.click("#pReset"); await sleep(250);
+await page.locator("#modalBody .btn.pri").click(); await sleep(300);
+ok("42. Reinitialiser revient au profil par defaut",
+  (await page.evaluate(() => window.NYX.S.persona.appel)) === "Sigma" &&
+  (await page.evaluate(() => window.NYX.S.persona.profil)) === "personnel");
+await page.keyboard.press("Escape"); await sleep(250);
+
+/* ---------- V4 : outils et autorisations ---------- */
+await page.evaluate(() => window.NYX.toolsSheet());
+await page.waitForFunction("document.querySelectorAll('#sheetBody .item').length > 3", null, { timeout: 15000 }).catch(() => {});
+ok("43. l'inventaire d'outils affiche l'etat reel de chaque connecteur",
+  CALLS.toolsStatus >= 1 && (await page.locator("#sheetBody .item").count()) >= 5,
+  (await page.locator("#sheetBody .item").count()) + " outils listes");
+const texteOutils = await page.textContent("#sheetBody");
+ok("44. les outils non raccordes sont dits tels quels",
+  texteOutils.includes("refuse") && texteOutils.includes("Camera") && texteOutils.includes("limite"),
+  "camera refusee et pilotage d'ecran limite affiches");
+await page.locator("#sheetBody .item", { hasText: "Moteur NYX" }).first().click();
+await sleep(600);
+ok("45. un outil se teste individuellement depuis l'application", CALLS.toolTest.includes("moteur"),
+  "essais demandes : " + CALLS.toolTest.join(", "));
+await page.keyboard.press("Escape"); await sleep(200);
+ok("46. personnalisation et autorisations restent separees",
+  !(await page.evaluate(() => JSON.stringify(window.NYX.S.persona))).match(/outil|permission|autorisation|tool/i),
+  "aucun droit stocke dans la personnalisation");
 
 const shot3 = await page.screenshot(); fs.writeFileSync(path.join(OUT, "03-conversation.png"), shot3);
 await browser.close(); srv.close();

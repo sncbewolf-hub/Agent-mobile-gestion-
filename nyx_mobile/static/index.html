@@ -261,7 +261,7 @@ body.noanim .holo-mini,body.noanim .holo-home{opacity:.9}
    Aucun visage, aucune silhouette : l'identite visuelle de NYX est une sphere lumineuse. */
 (() => {
 "use strict";
-const BUILD = "3.1.0";
+const BUILD = "4.0.0";
 const $ = s => document.querySelector(s);
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -421,13 +421,30 @@ class Holo {
 const SKEY = "nyx.v3.store";
 const DEF_SET = { autoSpeak: true, voice: "vivienne", rate: "+4%", reveal: "normal", anim: true, haptic: true,
                   stt: "local", silence: 900, bargeIn: true, voiceShort: true };
-let S = { v: 3, conversations: [], projects: [], settings: { ...DEF_SET }, active: null, project: null };
+/* Personnalisation : uniquement du comportement et du style. Aucune de ces valeurs
+   n'ouvre un droit, n'active un outil ni ne change une permission Android. */
+const PROFILS = {
+  professionnel: { nom: "Professionnel", appel: "Sigma", caractere: "posee", ton: "soutenu", humour: "aucun",
+    familiarite: "vous", initiative: "propose", longueur: "normale", style: "structure",
+    libre: "Reste factuelle. Distingue toujours ce qui est constate de ce qui est suppose." },
+  personnel: { nom: "Personnel", appel: "Sigma", caractere: "chaleureuse", ton: "familier", humour: "leger",
+    familiarite: "tu", initiative: "propose", longueur: "breve", style: "direct",
+    libre: "Parle simplement, comme a quelqu'un que tu connais bien." },
+  technique: { nom: "Technique", appel: "Sigma", caractere: "analytique", ton: "neutre", humour: "aucun",
+    familiarite: "tu", initiative: "agit", longueur: "detaillee", style: "structure",
+    libre: "Donne les commandes exactes et les valeurs mesurees. Signale les incertitudes." },
+  perso: { nom: "Personnalise", appel: "Sigma", caractere: "posee", ton: "neutre", humour: "leger",
+    familiarite: "tu", initiative: "propose", longueur: "normale", style: "direct", libre: "" }
+};
+const DEF_PERSONA = { profil: "personnel", ...PROFILS.personnel };
+let S = { v: 3, conversations: [], projects: [], settings: { ...DEF_SET }, persona: { ...DEF_PERSONA }, active: null, project: null };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(SKEY) || "null");
-    if (raw && raw.conversations) { S = raw; S.settings = { ...DEF_SET, ...(raw.settings || {}) }; S.projects = raw.projects || []; }
+    if (raw && raw.conversations) { S = raw; S.settings = { ...DEF_SET, ...(raw.settings || {}) };
+      S.persona = { ...DEF_PERSONA, ...(raw.persona || {}) }; S.projects = raw.projects || []; }
   } catch (e) {}
   if (!S.conversations.length) {
     try {
@@ -675,7 +692,7 @@ async function runTurn(c, viaVoice) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: msgs, mode: voiceTurn ? "voice" : "text",
         prewarm: voiceTurn ? { voice: S.settings.voice, rate: S.settings.rate } : null,
-        brief: voiceTurn && S.settings.voiceShort }) });
+        brief: voiceTurn && S.settings.voiceShort, persona: personaPayload() }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.detail || d.error || ("HTTP " + r.status));
     out = d;
@@ -1173,6 +1190,8 @@ function settings() {
     { label: "Lire les reponses a voix haute", sub: "Hors mode vocal aussi", right: sw(S.settings.autoSpeak), keep: true, run: b => tog(b, "autoSpeak") },
     { label: "Animations de l'hologramme", right: sw(S.settings.anim), keep: true, run: b => { tog(b, "anim"); applyAnim(); } },
     { label: "Retour haptique", right: sw(S.settings.haptic), keep: true, run: b => tog(b, "haptic") },
+    { icon: ICON.pen, label: "Personnalisation", sub: "Caractere, ton, humour, initiative, voix et instructions libres", run: () => personaSheet() },
+    { icon: ICON.wrench, label: "Outils et autorisations", sub: "Ce que NYX peut reellement faire, outil par outil", run: () => toolsSheet() },
     { icon: ICON.trash, label: "Effacer les donnees locales", sub: "Discussions, projets et reglages de ce telephone", run: async () => {
         if (!await ask({ title: "Tout effacer ?", text: "Les discussions de ce telephone seront supprimees. Le moteur NYX et sa memoire ne sont pas touches.", ok: "Effacer" })) return;
         try { localStorage.removeItem(SKEY); localStorage.removeItem("nyx-mobile-history"); } catch (e) {}
@@ -1192,6 +1211,157 @@ function applyAnim() {
   document.body.classList.toggle("noanim", !S.settings.anim);
   if (S.settings.anim) { holoMini.start(); if (voiceOpen) holoBig.start(); if (holoHome) holoHome.start(); }
   else { holoMini.stop(); holoBig.stop(); holoHome && holoHome.stop(); holoMini.draw(0); holoBig.draw(0); holoHome && holoHome.draw(0); }
+}
+
+/* ======================= PERSONNALISATION DE NYX ======================= */
+/* Style et comportement seulement. Rien ici n'ouvre un droit, n'active un outil
+   ni ne modifie une permission Android : ces deux sujets sont strictement separes. */
+const CHOIX = {
+  caractere: [["posee", "Posee"], ["directe", "Directe"], ["chaleureuse", "Chaleureuse"], ["analytique", "Analytique"]],
+  ton: [["neutre", "Neutre"], ["familier", "Familier"], ["soutenu", "Soutenu"]],
+  humour: [["aucun", "Aucun"], ["leger", "Leger"], ["franc", "Franc"]],
+  familiarite: [["tu", "Tutoiement"], ["vous", "Vouvoiement"]],
+  initiative: [["attend", "Attend"], ["propose", "Propose"], ["agit", "Prend les devants"]],
+  longueur: [["breve", "Breve"], ["normale", "Normale"], ["detaillee", "Detaillee"]],
+  style: [["direct", "Direct"], ["structure", "Structure"], ["narratif", "Narratif"]]
+};
+function personaPayload(p) {
+  p = p || S.persona;
+  return { profil: p.profil, appel: String(p.appel || "").slice(0, 40), caractere: p.caractere, ton: p.ton,
+           humour: p.humour, familiarite: p.familiarite, initiative: p.initiative,
+           longueur: p.longueur, style: p.style, libre: String(p.libre || "").slice(0, 400) };
+}
+function personaSheet() {
+  let draft = { ...S.persona };
+  let dirty = false;
+  const seg = (key, id) => '<div class="seg" id="' + id + '">' + CHOIX[key].map(o =>
+    '<button data-v="' + o[0] + '" class="' + (o[0] === draft[key] ? "on" : "") + '">' + o[1] + "</button>").join("") + "</div>";
+  const lab = t => '<div style="padding:12px 12px 2px;font-size:12px;color:#6a6a6a">' + t + "</div>";
+  const d = sheet("Personnalisation", [
+    { html: lab("Profil") +
+        '<div class="seg" id="segProfil">' + Object.entries(PROFILS).map(([k, v]) =>
+          '<button data-v="' + k + '" class="' + (k === draft.profil ? "on" : "") + '">' + v.nom + "</button>").join("") + "</div>" +
+        lab("Comment NYX t'appelle") +
+        '<input id="pAppel" value="" placeholder="Sigma" maxlength="40" style="width:calc(100% - 24px);margin:0 12px;background:var(--s2);border:1px solid var(--line2);color:var(--txt);border-radius:12px;padding:10px 12px;font:inherit;outline:none">' +
+        lab("Caractere") + seg("caractere", "segCar") +
+        lab("Ton") + seg("ton", "segTon") +
+        lab("Humour") + seg("humour", "segHum") +
+        lab("Familiarite") + seg("familiarite", "segFam") +
+        lab("Degre d'initiative (comportement, pas une autorisation)") + seg("initiative", "segIni") +
+        lab("Longueur des reponses") + seg("longueur", "segLon") +
+        lab("Style") + seg("style", "segSty") +
+        lab("Voix") + '<div class="seg" id="segVoixP">' + [["vivienne", "Vivienne"], ["denise", "Denise"]].map(o =>
+          '<button data-v="' + o[0] + '" class="' + (o[0] === S.settings.voice ? "on" : "") + '">' + o[1] + "</button>").join("") + "</div>" +
+        lab("Instructions personnalisees (400 caracteres utiles)") +
+        '<textarea id="pLibre" maxlength="400" placeholder="Ce que tu veux que NYX fasse ou evite, dans tes mots." style="width:calc(100% - 24px);margin:0 12px;min-height:96px;background:var(--s2);border:1px solid var(--line2);color:var(--txt);border-radius:12px;padding:10px 12px;font:inherit;outline:none;resize:vertical"></textarea>' +
+        '<div id="pEtat" style="padding:10px 12px 2px;font-size:12px;color:#6a6a6a"></div>' +
+        '<div class="row" style="padding:10px 12px 4px;justify-content:space-between">' +
+        '<button class="btn q" id="pReset">Reinitialiser</button>' +
+        '<span><button class="btn" id="pTest" style="margin-right:8px">Tester</button>' +
+        '<button class="btn pri" id="pSave">Enregistrer</button></span></div>' +
+        '<div style="padding:8px 12px 0;font-size:11.5px;color:#5f5f5f;line-height:1.5">La personnalisation ne change que la maniere de repondre. Les outils et les autorisations se reglent dans Parametres &gt; Outils, separement.</div>' }
+  ]);
+  const appel = d.querySelector("#pAppel"), libre = d.querySelector("#pLibre"), etat = d.querySelector("#pEtat");
+  appel.value = draft.appel || ""; libre.value = draft.libre || "";
+  const touche = () => { dirty = true; etat.textContent = "Modifications non enregistrees."; };
+  const refresh = () => {
+    for (const [key, id] of [["caractere", "segCar"], ["ton", "segTon"], ["humour", "segHum"],
+                             ["familiarite", "segFam"], ["initiative", "segIni"], ["longueur", "segLon"], ["style", "segSty"]]) {
+      d.querySelectorAll("#" + id + " button").forEach(b => b.classList.toggle("on", b.dataset.v === draft[key]));
+    }
+    d.querySelectorAll("#segProfil button").forEach(b => b.classList.toggle("on", b.dataset.v === draft.profil));
+    appel.value = draft.appel || ""; libre.value = draft.libre || "";
+  };
+  const bindSeg = (id, key) => {
+    const n = d.querySelector("#" + id); if (!n) return;
+    n.onclick = e => { const b = e.target.closest("button[data-v]"); if (!b) return;
+      draft[key] = b.dataset.v; if (draft.profil !== "perso") draft.profil = "perso";
+      refresh(); touche(); };
+  };
+  for (const [key, id] of [["caractere", "segCar"], ["ton", "segTon"], ["humour", "segHum"],
+                           ["familiarite", "segFam"], ["initiative", "segIni"], ["longueur", "segLon"], ["style", "segSty"]]) bindSeg(id, key);
+  d.querySelector("#segProfil").onclick = e => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    const k = b.dataset.v;
+    draft = { profil: k, ...(k === "perso" ? { ...draft, profil: "perso" } : PROFILS[k]) };
+    draft.profil = k; refresh(); touche();
+  };
+  d.querySelector("#segVoixP").onclick = e => {
+    const b = e.target.closest("button[data-v]"); if (!b) return;
+    S.settings.voice = b.dataset.v; save(true);
+    d.querySelectorAll("#segVoixP button").forEach(x => x.classList.toggle("on", x === b));
+    toast("Voix : " + b.textContent);
+  };
+  appel.oninput = () => { draft.appel = appel.value; draft.profil = "perso"; refresh(); touche(); };
+  libre.oninput = () => { draft.libre = libre.value; draft.profil = "perso"; touche(); };
+  d.querySelector("#pSave").onclick = () => {
+    draft.appel = appel.value; draft.libre = libre.value;
+    S.persona = { ...draft }; save(true); dirty = false;
+    etat.textContent = "Enregistre. Appliquee des le prochain echange, ecrit comme vocal.";
+    toast("Personnalisation enregistree"); buzz();
+  };
+  d.querySelector("#pReset").onclick = async () => {
+    if (!await ask({ title: "Reinitialiser la personnalisation ?", text: "NYX revient au profil Personnel par defaut. Les discussions ne sont pas touchees.", ok: "Reinitialiser" })) return;
+    draft = { ...DEF_PERSONA }; refresh(); S.persona = { ...DEF_PERSONA }; save(true); dirty = false;
+    etat.textContent = "Revenue au profil par defaut.";
+    toast("Personnalisation reinitialisee");
+  };
+  d.querySelector("#pTest").onclick = async () => {
+    draft.appel = appel.value; draft.libre = libre.value;
+    etat.textContent = "Essai en cours, sans enregistrer…";
+    const btn = d.querySelector("#pTest"); btn.disabled = true;
+    try {
+      const r = await api("/api/chat", { messages: [{ role: "user", content:
+        "Presente-toi en une ou deux phrases, en respectant exactement la personnalite demandee." }],
+        mode: "text", persona: personaPayload(draft) }, 180000);
+      etat.textContent = r.content || "(reponse vide)";
+      speakFull(r.content || "");
+    } catch (e) { etat.textContent = "Essai impossible : " + e.message; }
+    btn.disabled = false;
+  };
+}
+
+/* ======================= OUTILS ET AUTORISATIONS ======================= */
+/* Etat reel, mesure par la passerelle. Separe de la personnalisation : ici on parle
+   de ce que NYX peut faire, pas de la maniere dont elle parle. */
+const ETAT_LABEL = { ok: "raccorde", limite: "limite", absent: "non raccorde", refuse: "refuse" };
+async function toolsSheet() {
+  const d = sheet("Outils et autorisations", [{ html: '<div class="diag" id="toolsOut">Mesure en cours…</div>' }]);
+  const out = d.querySelector("#toolsOut");
+  let data;
+  try { data = await api("/api/tools/status", null, 60000); }
+  catch (e) { out.textContent = "Etat indisponible : " + e.message; return; }
+  out.textContent = "";
+  const box = out.parentNode;
+  for (const g of data.groupes || []) {
+    const t = el("div", "grp", g.titre); t.style.padding = "14px 12px 4px"; box.appendChild(t);
+    for (const o of g.outils || []) {
+      const row = el("button", "item");
+      const tx = el("div", "txt");
+      tx.appendChild(el("span", null, o.nom));
+      const sub = el("small", null, "[" + (ETAT_LABEL[o.etat] || o.etat) + "] " + (o.detail || ""));
+      tx.appendChild(sub);
+      row.appendChild(tx);
+      if (o.test) {
+        const b = el("span"); b.textContent = "Tester";
+        b.style.cssText = "font-size:12.5px;color:#fff;border:1px solid var(--line2);border-radius:10px;padding:6px 10px";
+        row.appendChild(b);
+        row.onclick = async ev => {
+          ev.stopPropagation();
+          sub.textContent = "[essai] en cours…";
+          try {
+            const r = await api("/api/tool/test", { id: o.id }, 180000);
+            sub.textContent = "[" + (ETAT_LABEL[r.etat] || r.etat) + "] " + (r.ms != null ? r.ms + " ms — " : "") + (r.detail || "");
+          } catch (e) { sub.textContent = "[refuse] " + e.message; }
+        };
+      } else row.onclick = ev => ev.stopPropagation();
+      box.appendChild(row);
+    }
+  }
+  const note = el("div");
+  note.style.cssText = "padding:12px 12px 0;font-size:11.5px;color:#5f5f5f;line-height:1.5";
+  note.textContent = data.note || "";
+  box.appendChild(note);
 }
 
 /* ======================= TEST DE LA CHAINE VOCALE ======================= */
@@ -1390,6 +1560,7 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
 }
 window.NYX = { S, save, submit, speakFull, stopSpeak, splitSpeech, md, isEcho, voiceOpenSet, BUILD,
+  personaSheet, personaPayload, PROFILS, DEF_PERSONA, toolsSheet,
   newConv, paint, renderDrawer, titleOf, diagnostics, VLOG, VS, holoBig, holoMini, micStart, micStop,
   get mic() { return mic; }, get vad() { return VAD; }, get atts() { return atts; },
   get busy() { return busy; }, get speaking() { return speaking; }, get voiceOpen() { return voiceOpen; } };
