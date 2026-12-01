@@ -1,6 +1,6 @@
 // NYX Mobile V3 service worker : met en cache la coquille applicative seulement.
 // Les appels /api/ ne sont jamais caches. La nouvelle version prend la main immediatement.
-const BUILD = "3.0.0";
+const BUILD = "3.1.0";
 const CACHE = "nyx-shell-" + BUILD;
 const SHELL = ["/", "/manifest.json", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 

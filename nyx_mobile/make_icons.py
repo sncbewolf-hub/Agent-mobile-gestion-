@@ -1,49 +1,55 @@
-"""Generate the monochrome PNG app icons for NYX Mobile V3 (no external dependency).
+"""Generate the monochrome PNG app icons for NYX Mobile V3.1 (no external dependency).
 
-Black background, thin white ring, and a greyscale female silhouette, supersampled
-three times per axis so the edges stay clean at 192 and 512 px. No colour is used.
+Abstract hologram: a luminous white core, orbit rings and a halo on black.
+No face, no silhouette, no colour. Supersampled 3x per axis.
 """
 import math, struct, zlib
 from pathlib import Path
 
 OUT = Path(r"D:/BEWOLF/app/nyx_mobile/static")
-BG = (0, 0, 0)
-RING = (242, 242, 242)
-DISC = (10, 10, 10)
-HAIR = (30, 30, 30)
-FACE = (206, 206, 206)
-FACE2 = (120, 120, 120)
-CLOTH = (24, 24, 24)
-EYE = (26, 26, 26)
-LIP = (94, 94, 94)
 
 
 def shade(x, y, s):
     c = s / 2.0
-    d = math.hypot(x - c, y - c)
-    if d > s * 0.392:
-        return BG
-    if d > s * 0.352:
-        return RING
-    if d > s * 0.344:
-        return BG
-    px = DISC
-    if ((x - c) / (s * 0.40)) ** 2 + ((y - s * 0.86) / (s * 0.30)) ** 2 <= 1:
-        px = CLOTH
-    if ((x - c) / (s * 0.215)) ** 2 + ((y - s * 0.44) / (s * 0.285)) ** 2 <= 1:
-        px = HAIR
-    if s * 0.13 < abs(x - c) < s * 0.20 and s * 0.42 < y < s * 0.80:
-        px = HAIR
-    fx, fy = (x - c) / (s * 0.152), (y - s * 0.45) / (s * 0.205)
-    if fx * fx + fy * fy <= 1:
-        t = max(0.0, min(1.0, (fx * 0.5 + 0.5) * 0.75 + (fy * 0.5 + 0.5) * 0.25))
-        px = tuple(int(FACE[i] + (FACE2[i] - FACE[i]) * t) for i in range(3))
-        for ex in (-0.048, 0.048):
-            if ((x - c - s * ex) / (s * 0.020)) ** 2 + ((y - s * 0.432) / (s * 0.014)) ** 2 <= 1:
-                px = EYE
-        if ((x - c) / (s * 0.040)) ** 2 + ((y - s * 0.525) / (s * 0.013)) ** 2 <= 1:
-            px = LIP
-    return px
+    dx, dy = (x - c) / s, (y - c) / s
+    d = math.hypot(dx, dy)
+    v = 0.0
+    # halo
+    v += max(0.0, 1.0 - d / 0.46) * 0.10
+    # noyau lumineux
+    if d < 0.235:
+        t = d / 0.235
+        v += (1.0 - t) ** 2 * 0.92
+    if d < 0.052:
+        v = max(v, 0.97)
+    # anneau exterieur
+    v += ring(d, 0.383, 0.0075) * 0.88
+    # anneau interieur
+    v += ring(d, 0.300, 0.0048) * 0.5
+    # orbites inclinees
+    v += ellipse_ring(dx, dy, 0.317, 0.125, -18, 0.0050) * 0.58
+    v += ellipse_ring(dx, dy, 0.234, 0.293, 22, 0.0038) * 0.36
+    # points satellites
+    for px, py, pr in ((0.266, -0.148, 0.0098), (-0.242, 0.121, 0.0078), (0.086, 0.266, 0.0068)):
+        if math.hypot(dx - px, dy - py) < pr:
+            v = max(v, 0.70)
+    v = max(0.0, min(1.0, v))
+    g = int(round(255 * v))
+    return (g, g, g)
+
+
+def ring(d, r, w):
+    t = abs(d - r)
+    return max(0.0, 1.0 - t / w) if t < w else 0.0
+
+
+def ellipse_ring(dx, dy, a, b, deg, w):
+    th = math.radians(deg)
+    x = dx * math.cos(th) + dy * math.sin(th)
+    y = -dx * math.sin(th) + dy * math.cos(th)
+    k = math.hypot(x / a, y / b)
+    t = abs(k - 1.0) * min(a, b)
+    return max(0.0, 1.0 - t / w) if t < w else 0.0
 
 
 def png(path, size, ss=3):

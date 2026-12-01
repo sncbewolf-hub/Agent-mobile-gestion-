@@ -19,7 +19,6 @@
   --w:#fff;--on-w:#000;
   --r:18px;--rr:26px;
   --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
-  --mouth:0;--level:0;--dur:.22s;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overscroll-behavior:none}
@@ -30,14 +29,14 @@ svg.i{width:22px;height:22px;display:block;stroke:currentColor;stroke-width:1.7;
 svg.i.sm{width:18px;height:18px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-/* ---------- top bar ---------- */
+/* ---------- barre haute ---------- */
 header{flex:none;display:flex;align-items:center;gap:6px;padding:calc(6px + var(--safe-t)) 8px 6px;
   background:linear-gradient(180deg,#000 55%,#00000000);position:relative;z-index:6}
 .hbtn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--txt2)}
 .hbtn:active{background:var(--s2)}
+.hbtn.on{color:#fff;background:var(--s3)}
 .htitle{flex:1;min-width:0;display:flex;align-items:center;gap:9px;padding-left:2px}
-.av-mini{width:30px;height:30px;border-radius:50%;overflow:hidden;background:var(--s2);flex:none;border:1px solid var(--line2)}
-.av-mini svg{width:100%;height:100%;display:block;transform:translateY(-3%) scale(1.3)}
+.holo-mini{width:30px;height:30px;flex:none;display:block}
 .htx{min-width:0}
 .htx b{display:block;font-size:15px;font-weight:600;letter-spacing:.14em;line-height:1.15}
 .htx span{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -73,37 +72,36 @@ main::-webkit-scrollbar{display:none}
 .think i{width:9px;height:9px;border-radius:50%;background:var(--txt2);animation:pulse 1.1s ease-in-out infinite}
 @keyframes pulse{0%,100%{transform:scale(.6);opacity:.35}50%{transform:scale(1);opacity:1}}
 
-/* ---------- empty state ---------- */
-.empty{text-align:center;padding:6vh 6px 0;color:var(--mut)}
-.empty .big{width:132px;height:132px;margin:0 auto 14px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#1d1d1d,#000);border:1px solid var(--line2)}
-.empty .big svg{width:100%;height:100%;transform:translateY(-2%) scale(1.2)}
+/* ---------- accueil ---------- */
+.empty{text-align:center;padding:5vh 6px 0;color:var(--mut)}
+.holo-home{width:150px;height:150px;margin:0 auto 16px;display:block}
 .empty h2{color:#fff;font-size:21px;font-weight:600;letter-spacing:.02em;margin:0 0 6px}
 .empty p{margin:0 auto;max-width:330px;font-size:14px}
 .chips{display:flex;flex-direction:column;gap:8px;margin:22px auto 0;max-width:420px}
 .chip{border:1px solid var(--line);background:var(--s1);color:var(--txt2);border-radius:14px;padding:11px 14px;text-align:left;font-size:14px}
 .chip:active{background:var(--s2)}
 
-/* ---------- composer ---------- */
+/* ---------- composeur ---------- */
 footer{flex:none;padding:6px 10px calc(8px + var(--safe-b));background:linear-gradient(0deg,#000 70%,#00000000)}
 .composer{max-width:720px;margin:0 auto;background:var(--s2);border:1px solid var(--line);border-radius:var(--rr);
-  padding:5px 5px 5px 6px;display:flex;align-items:flex-end;gap:2px;transition:border-color var(--dur)}
+  padding:5px 5px 5px 6px;display:flex;align-items:flex-end;gap:2px;transition:border-color .2s}
 .composer:focus-within{border-color:var(--line2)}
 .cbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--txt2);flex:none}
 .cbtn:active{background:var(--s3)}
+.cbtn.rec{color:#000;background:#fff}
 textarea{flex:1;resize:none;max-height:150px;min-height:40px;background:none;border:none;color:var(--txt);
   padding:9px 2px;font:inherit;outline:none;line-height:1.4}
 textarea::placeholder{color:#6e6e6e}
 .go{width:40px;height:40px;border-radius:50%;background:var(--w);color:var(--on-w);display:grid;place-items:center;flex:none;
-  transition:transform var(--dur),opacity var(--dur)}
+  transition:transform .2s,opacity .2s}
 .go:disabled{opacity:.28}
 .go:active{transform:scale(.92)}
-.go.stop svg{stroke:none;fill:currentColor}
 .attach{max-width:720px;margin:0 auto 6px;display:flex;flex-wrap:wrap;gap:6px}
 .att{display:flex;align-items:center;gap:7px;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:6px 9px;font-size:12.5px;color:var(--txt2);max-width:100%}
 .att b{color:#fff;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
 .hint{max-width:720px;margin:5px auto 0;font-size:11px;color:#6a6a6a;text-align:center}
 
-/* ---------- drawer ---------- */
+/* ---------- menu lateral ---------- */
 .scrim{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .22s;z-index:8}
 .scrim.on{opacity:.62;pointer-events:auto}
 aside{position:fixed;top:0;left:0;bottom:0;width:min(86vw,330px);background:var(--s1);border-right:1px solid var(--line);
@@ -131,11 +129,11 @@ aside.on{transform:none}
 .dbot{flex:none;border-top:1px solid var(--line);padding:6px}
 .ident{font-size:11.5px;color:#6a6a6a;padding:2px 10px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* ---------- sheets / dialogs ---------- */
+/* ---------- feuilles et boites ---------- */
 dialog{border:none;padding:0;background:none;max-width:100vw;max-height:100vh}
 dialog::backdrop{background:#000c}
 .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--s1);border-top:1px solid var(--line2);
-  border-radius:20px 20px 0 0;padding:10px 8px calc(14px + var(--safe-b));max-height:82vh;overflow-y:auto;
+  border-radius:20px 20px 0 0;padding:10px 8px calc(14px + var(--safe-b));max-height:84vh;overflow-y:auto;
   animation:up .22s cubic-bezier(.3,.8,.3,1)}
 @keyframes up{from{transform:translateY(100%)}}
 .sheet h3{margin:4px 10px 10px;font-size:15px;font-weight:600;color:#fff}
@@ -155,42 +153,42 @@ dialog::backdrop{background:#000c}
 .btn{border:1px solid var(--line2);background:var(--s2);color:var(--txt);border-radius:12px;padding:10px 15px;font-size:14.5px}
 .btn.pri{background:var(--w);color:var(--on-w);border-color:var(--w)}
 .btn.q{border-color:transparent;background:none;color:var(--txt2)}
-.sw{position:relative;width:44px;height:26px;border-radius:13px;background:var(--s4);flex:none;transition:background var(--dur)}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#8a8a8a;transition:transform var(--dur),background var(--dur)}
+.sw{position:relative;width:44px;height:26px;border-radius:13px;background:var(--s4);flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#8a8a8a;transition:transform .2s,background .2s}
 .sw.on{background:#efefef}.sw.on::after{transform:translateX(18px);background:#000}
 .seg{display:flex;gap:4px;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:3px}
 .seg button{flex:1;padding:8px 6px;border-radius:9px;font-size:13px;color:var(--txt2)}
 .seg button.on{background:var(--s4);color:#fff}
+.diag{font:12.5px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--txt2);padding:4px 12px;white-space:pre-wrap}
+.diag b{color:#fff;font-weight:600}
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translate(-50%,10px);background:#ededed;color:#000;
   padding:9px 15px;border-radius:999px;font-size:13.5px;font-weight:500;opacity:0;pointer-events:none;transition:.2s;z-index:20;max-width:88vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
-/* ---------- voice overlay ---------- */
+/* ---------- panneau vocal ---------- */
 .voice{position:fixed;inset:0;background:#000;z-index:14;display:flex;flex-direction:column;align-items:center;
   padding:calc(var(--safe-t) + 10px) 16px calc(var(--safe-b) + 18px);opacity:0;pointer-events:none;transition:opacity .25s}
 .voice.on{opacity:1;pointer-events:auto}
-.vtop{width:100%;display:flex;align-items:center;justify-content:space-between;color:var(--mut)}
-.vstage{flex:1;display:grid;place-items:center;width:100%;position:relative}
-.stageWrap{position:relative;width:min(74vw,310px);aspect-ratio:1}
-.rings{position:absolute;inset:-14%;pointer-events:none}
-.rings circle{fill:none;stroke:#fff;transform-origin:50% 50%}
-.av-big{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 32%,#202020,#000 72%);
-  border:1px solid #2d2d2d;box-shadow:0 0 60px #ffffff0a inset}
-.av-big svg{width:100%;height:100%;display:block;transform:translateY(-2%) scale(1.16)}
-.vstate{margin-top:26px;text-align:center;min-height:52px}
+.vtop{width:100%;display:flex;align-items:center;justify-content:space-between;color:var(--mut);font-size:12px}
+.vstage{flex:1;display:grid;place-items:center;width:100%}
+.holo-big{width:min(78vw,340px);height:min(78vw,340px);display:block}
+.vstate{margin-top:18px;text-align:center;min-height:50px}
 .vstate b{display:block;font-size:17px;font-weight:600;color:#fff;letter-spacing:.01em}
-.vstate span{display:block;font-size:13.5px;color:var(--mut);margin-top:3px;max-width:300px}
-.vtrans{width:100%;max-width:520px;min-height:46px;text-align:center;color:var(--txt2);font-size:15px;margin:10px 0 4px;
+.vstate span{display:block;font-size:13.5px;color:var(--mut);margin-top:3px;max-width:320px}
+.vtrans{width:100%;max-width:520px;min-height:44px;text-align:center;color:var(--txt2);font-size:15px;margin:8px 0 2px;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.vctrl{display:flex;align-items:center;gap:16px;margin-top:8px}
+.verr{min-height:18px;font-size:12.5px;color:#cfcfcf;text-align:center;max-width:520px}
+.vmeter{width:min(70vw,260px);height:3px;border-radius:2px;background:#1c1c1c;overflow:hidden;margin:8px 0 2px}
+.vmeter i{display:block;height:100%;width:0;background:#f2f2f2;transition:width .06s linear}
+.vmet{font:11px/1.5 ui-monospace,Consolas,monospace;color:#6a6a6a;text-align:center;min-height:16px}
+.vctrl{display:flex;align-items:center;gap:16px;margin-top:10px}
 .vbig{width:66px;height:66px;border-radius:50%;background:var(--s3);border:1px solid var(--line2);display:grid;place-items:center;color:#fff}
 .vbig.prim{background:var(--w);color:var(--on-w);border-color:var(--w);width:74px;height:74px}
 .vbig.off{background:var(--s1);color:#6e6e6e}
 .vbig:active{transform:scale(.94)}
 .vlab{font-size:11px;color:var(--mut);text-align:center;margin-top:6px}
 .vcol{display:flex;flex-direction:column;align-items:center}
-body.noanim *,body.noanim .lid{animation:none!important;transition:none!important}
-@media (prefers-reduced-motion:reduce){.lid{animation:none!important}}
+body.noanim .holo-mini,body.noanim .holo-home{opacity:.9}
 </style>
 </head>
 <body>
@@ -198,7 +196,7 @@ body.noanim *,body.noanim .lid{animation:none!important;transition:none!importan
 <header>
   <button class="hbtn" id="burger" aria-label="Menu"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   <div class="htitle">
-    <div class="av-mini" id="avMini" aria-hidden="true"></div>
+    <canvas class="holo-mini" id="holoMini" aria-hidden="true"></canvas>
     <div class="htx"><b>NYX</b><span id="status"><i class="dot"></i>Connexion…</span></div>
   </div>
   <button class="hbtn" id="voiceBtn" aria-label="Mode vocal"><svg class="i" viewBox="0 0 24 24"><path d="M4 14v-3a8 8 0 0 1 16 0v3"/><path d="M4 14a2 2 0 0 0 2 2h1v-5H6a2 2 0 0 0-2 2zM20 14a2 2 0 0 1-2 2h-1v-5h1a2 2 0 0 1 2 2z"/></svg></button>
@@ -230,27 +228,21 @@ body.noanim *,body.noanim .lid{animation:none!important;transition:none!importan
   <div class="dlist" id="dlist"></div>
   <div class="dbot">
     <div class="ident" id="ident"></div>
+    <button class="dact" id="diagBtn"><svg class="i" viewBox="0 0 24 24"><path d="M3 12h3l2 6 4-14 2 8h2.5"/><circle cx="19" cy="12" r="2"/></svg>Test de la chaîne vocale</button>
     <button class="dact" id="settingsBtn"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M4.6 7.8l1.9 1.1M17.5 15.1l1.9 1.1M19.4 7.8l-1.9 1.1M6.5 15.1l-1.9 1.1"/></svg>Paramètres</button>
   </div>
 </aside>
 
 <div class="voice" id="voice">
-  <div class="vtop">
-    <span id="vmodel" style="font-size:12px"></span>
+  <div class="vtop"><span id="vmodel"></span>
     <button class="hbtn" id="vclose" aria-label="Fermer le mode vocal"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
-  <div class="vstage">
-    <div class="stageWrap" id="stageWrap">
-      <svg class="rings" viewBox="0 0 200 200" aria-hidden="true">
-        <circle id="r1" cx="100" cy="100" r="92" stroke-opacity=".07" stroke-width=".7"/>
-        <circle id="r2" cx="100" cy="100" r="82" stroke-opacity=".05" stroke-width=".7"/>
-        <circle id="r3" cx="100" cy="100" r="72" stroke-opacity=".035" stroke-width=".7"/>
-      </svg>
-      <div class="av-big" id="avBig" aria-hidden="true"></div>
-    </div>
-  </div>
-  <div class="vstate"><b id="vlabel">Prête</b><span id="vsub">Parle quand tu veux, je t'écoute en continu.</span></div>
+  <div class="vstage"><canvas class="holo-big" id="holoBig" aria-hidden="true"></canvas></div>
+  <div class="vstate"><b id="vlabel">Prête</b><span id="vsub">Parle quand tu veux.</span></div>
+  <div class="vmeter"><i id="vlevel"></i></div>
   <div class="vtrans" id="vtrans"></div>
+  <div class="verr" id="verr"></div>
+  <div class="vmet" id="vmet"></div>
   <div class="vctrl">
     <div class="vcol"><button class="vbig" id="vmic" aria-label="Micro"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="vlab" id="vmicLab">Micro</div></div>
     <div class="vcol"><button class="vbig prim" id="vstop" aria-label="Interrompre NYX"><svg class="i" viewBox="0 0 24 24" style="width:26px;height:26px;stroke:none;fill:currentColor"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg></button><div class="vlab">Interrompre</div></div>
@@ -265,161 +257,179 @@ body.noanim *,body.noanim .lid{animation:none!important;transition:none!importan
 <dialog id="modal"><div class="modal" id="modalBody"></div></dialog>
 
 <script>
-/* NYX Mobile V3 — interface noir et blanc, avatar monochrome anime, mode vocal continu.
-   Tout l'etat conversationnel reste local (localStorage). Le reseau sert au moteur NYX et a la voix. */
+/* NYX Mobile V3.1 — interface noir et blanc, hologramme abstrait, chaine vocale locale.
+   Aucun visage, aucune silhouette : l'identite visuelle de NYX est une sphere lumineuse. */
 (() => {
 "use strict";
-const BUILD = "3.0.0";
+const BUILD = "3.1.0";
 const $ = s => document.querySelector(s);
 const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const now = () => performance.now();
 
-/* ======================= AVATAR MONOCHROME ======================= */
-const AV_CSS = `
-.nyxav{display:block}
-.nyxav .lid{transform-box:fill-box;transform-origin:top;transform:scaleY(0);animation:nyxblink 6.4s infinite}
-.nyxav .lid.b2{animation-delay:.07s}
-@keyframes nyxblink{0%,95.6%{transform:scaleY(0)}96.9%{transform:scaleY(1)}98.4%{transform:scaleY(0)}
- 99.1%{transform:scaleY(.92)}99.7%{transform:scaleY(0)}}
-.nyxav .breathe{transform-box:fill-box;transform-origin:50% 100%;animation:nyxbreathe 6.8s ease-in-out infinite}
-@keyframes nyxbreathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-.5%) scale(1.006)}}
-.nyxav .mouthg{transform-box:fill-box;transform-origin:50% 12%;
-  transform:scaleY(calc(1 + var(--mouth,0) * .62)) scaleX(calc(1 + var(--mouth,0) * .045))}
-.nyxav .mhole{opacity:calc(var(--mouth,0) * .9)}
-.nyxav .glint{opacity:calc(.1 + var(--level,0) * .5)}
-.nyxav .pupil{transform-box:fill-box;transform-origin:center;animation:nyxsac 9s ease-in-out infinite}
-@keyframes nyxsac{0%,38%{transform:translateX(0)}44%,62%{transform:translateX(1.6px)}70%,100%{transform:translateX(-.9px)}}
-`;
-const avStyle = document.createElement("style"); avStyle.textContent = AV_CSS; document.head.appendChild(avStyle);
+/* ======================= HOLOGRAMME ======================= */
+/* Sphere lumineuse abstraite. Quatre etats : repos, ecoute, reflexion, parole.
+   Pilotee par un niveau 0..1 (amplitude reelle du micro ou de la voix de NYX)
+   et par une forme d'onde reelle pendant la parole. Blanc et gris seulement. */
+class Holo {
+  constructor(canvas, detail) {
+    this.c = canvas; this.g = canvas.getContext("2d", { alpha: false });
+    this.detail = detail;                      // "mini" | "home" | "big"
+    this.state = "idle"; this.level = 0; this.shown = 0;
+    this.wave = null; this.t0 = now(); this.last = 0; this.raf = 0; this.on = false;
+    this.pulses = []; this.nextPulse = 0; this.phase = Math.random() * 100;
+    this.rings = detail === "mini" ? 2 : detail === "home" ? 3 : 4;
+    this.seg = detail === "mini" ? 36 : detail === "home" ? 72 : 96;
+    this.parts = detail === "big" ? 44 : detail === "home" ? 22 : 0;
+    this.fps = detail === "big" ? 60 : 30;
+    this.p = [];
+    for (let i = 0; i < this.parts; i++)
+      this.p.push({ a: Math.random() * 6.283, r: .55 + Math.random() * .75, s: (.08 + Math.random() * .22) * (Math.random() < .5 ? -1 : 1), z: Math.random() });
+    this.resize();
+    this._onResize = () => this.resize();
+    addEventListener("resize", this._onResize, { passive: true });
+  }
+  resize() {
+    const r = this.c.getBoundingClientRect();
+    const dpr = Math.min(devicePixelRatio || 1, 2.5);
+    const w = Math.max(24, Math.round((r.width || this.c.clientWidth || 32) * dpr));
+    const h = Math.max(24, Math.round((r.height || this.c.clientHeight || 32) * dpr));
+    if (this.c.width !== w || this.c.height !== h) { this.c.width = w; this.c.height = h; }
+    this.S = Math.min(w, h); this.cx = w / 2; this.cy = h / 2; this.R = this.S * .34;
+  }
+  setState(s) { if (s !== this.state) { this.state = s; if (s === "listening") this.nextPulse = 0; } }
+  setLevel(v) { this.level = clamp(v || 0, 0, 1); }
+  setWave(buf) { this.wave = buf; }
+  start() { if (this.on) return; this.on = true; this.last = 0; this.loop(now()); }
+  stop() { this.on = false; cancelAnimationFrame(this.raf); }
+  loop(ts) {
+    if (!this.on) return;
+    this.raf = requestAnimationFrame(t => this.loop(t));
+    if (ts - this.last < 1000 / this.fps - 1) return;
+    this.last = ts; this.draw((ts - this.t0) / 1000);
+  }
+  draw(t) {
+    const g = this.g, cx = this.cx, cy = this.cy, R = this.R, S = this.S;
+    const st = this.state;
+    this.shown += (this.level - this.shown) * (this.level > this.shown ? .4 : .12);
+    const L = this.shown;
+    g.fillStyle = "#000"; g.fillRect(0, 0, this.c.width, this.c.height);
+    const breathe = Math.sin(t * .9 + this.phase) * .012 + Math.sin(t * 1.7) * .006;
+    const live = st === "speaking" || st === "listening";
+    const coreA = st === "thinking" ? .42 + .22 * Math.sin(t * 3.1)
+                : st === "speaking" ? .72 + .26 * L
+                : st === "listening" ? .62 + .3 * L : .5 + .09 * Math.sin(t * 1.3);
 
-/* Portrait feminin monochrome, construit en SVG (degrades de gris uniquement).
-   '@' est remplace par un prefixe unique pour que plusieurs instances coexistent. */
-const AVATAR_SVG = `<svg class="nyxav" viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMin slice">
-<defs>
-<linearGradient id="@skin" x1=".08" y1=".04" x2=".94" y2="1">
-<stop offset="0" stop-color="#f6f6f6"/><stop offset=".24" stop-color="#e0e0e0"/><stop offset=".54" stop-color="#bdbdbd"/>
-<stop offset=".79" stop-color="#8f8f8f"/><stop offset="1" stop-color="#6d6d6d"/></linearGradient>
-<linearGradient id="@neck" x1=".1" y1="0" x2=".9" y2="1">
-<stop offset="0" stop-color="#a2a2a2"/><stop offset=".5" stop-color="#787878"/><stop offset="1" stop-color="#4a4a4a"/></linearGradient>
-<linearGradient id="@hair" x1=".18" y1="0" x2=".88" y2=".9">
-<stop offset="0" stop-color="#525252"/><stop offset=".16" stop-color="#2f2f2f"/>
-<stop offset=".54" stop-color="#151515"/><stop offset="1" stop-color="#060606"/></linearGradient>
-<linearGradient id="@hair2" x1=".1" y1="0" x2=".95" y2="1">
-<stop offset="0" stop-color="#404040"/><stop offset=".45" stop-color="#1d1d1d"/><stop offset="1" stop-color="#080808"/></linearGradient>
-<linearGradient id="@cloth" x1="0" y1="0" x2=".8" y2="1">
-<stop offset="0" stop-color="#262626"/><stop offset="1" stop-color="#090909"/></linearGradient>
-<radialGradient id="@soft" cx=".5" cy=".5" r=".5">
-<stop offset="0" stop-color="#4e4e4e" stop-opacity=".55"/><stop offset="1" stop-color="#4e4e4e" stop-opacity="0"/></radialGradient>
-<radialGradient id="@lite" cx=".5" cy=".5" r=".5">
-<stop offset="0" stop-color="#ffffff" stop-opacity=".36"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
-<radialGradient id="@iris" cx=".4" cy=".34" r=".74">
-<stop offset="0" stop-color="#d6d6d6"/><stop offset=".4" stop-color="#919191"/>
-<stop offset=".8" stop-color="#4d4d4d"/><stop offset="1" stop-color="#262626"/></radialGradient>
-<linearGradient id="@lip" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#a6a6a6"/><stop offset=".45" stop-color="#8a8a8a"/><stop offset="1" stop-color="#666"/></linearGradient>
-<radialGradient id="@vig" cx=".5" cy=".38" r=".78">
-<stop offset=".58" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".9"/></radialGradient>
-<filter id="@blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter>
-<filter id="@blur2" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.4"/></filter>
-<filter id="@blur3" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1"/></filter>
-<filter id="@grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".92" numOctaves="2" stitchTiles="stitch" result="n"/><feColorMatrix in="n" type="saturate" values="0"/></filter>
-<clipPath id="@eyeL"><path d="M151,221 C156,213 164,210 172,211 C180,212 184,216 185,221 C180,228 170,231 161,230 C155,229 152,226 151,221 Z"/></clipPath>
-<clipPath id="@eyeR"><path d="M249,221 C244,213 236,210 228,211 C220,212 216,216 215,221 C220,228 230,231 239,230 C245,229 248,226 249,221 Z"/></clipPath>
-<clipPath id="@faceClip"><path d="M200,128 C256,128 278,164 279,210 C280,244 273,272 262,296 C251,320 233,342 212,354 C206,358 194,358 188,354 C167,342 149,320 138,296 C127,272 120,244 121,210 C122,164 144,128 200,128 Z"/></clipPath>
-</defs>
-<rect width="400" height="520" fill="#000"/>
-<g class="breathe">
-<path d="M30,520 C50,446 116,404 200,404 C284,404 350,446 370,520 Z" fill="url(#@cloth)"/>
-<path d="M200,404 C172,404 147,409 126,416 C148,438 173,450 200,450 C227,450 252,438 274,416 C253,409 228,404 200,404 Z" fill="#050505" opacity=".92"/>
-<path d="M200,84 C282,84 316,142 314,214 C313,262 324,322 338,378 C345,406 338,434 316,444 C298,452 284,440 281,418 L275,330 C273,296 280,250 279,210 C277,164 254,132 200,132 C146,132 123,164 121,210 C120,250 127,296 125,330 L119,418 C116,440 102,452 84,444 C62,434 55,406 62,378 C76,322 87,262 86,214 C84,142 118,84 200,84 Z" fill="url(#@hair)"/>
-<path d="M176,336 C176,372 170,388 152,400 L248,400 C230,388 224,372 224,336 Z" fill="url(#@neck)"/>
-<path d="M176,338 C186,364 214,364 224,338 L224,354 C212,374 188,374 176,354 Z" fill="#383838" opacity=".6" filter="url(#@blur2)"/>
-<path d="M200,128 C256,128 278,164 279,210 C280,244 273,272 262,296 C251,320 233,342 212,354 C206,358 194,358 188,354 C167,342 149,320 138,296 C127,272 120,244 121,210 C122,164 144,128 200,128 Z" fill="url(#@skin)"/>
-<g clip-path="url(#@faceClip)">
-<ellipse cx="268" cy="258" rx="52" ry="98" fill="url(#@soft)"/>
-<ellipse cx="150" cy="212" rx="44" ry="54" fill="url(#@lite)" opacity=".42"/>
-<ellipse cx="200" cy="168" rx="72" ry="30" fill="url(#@soft)" opacity=".3"/>
-<ellipse cx="134" cy="196" rx="20" ry="34" fill="url(#@soft)" opacity=".45"/>
-<ellipse cx="266" cy="196" rx="20" ry="34" fill="url(#@soft)" opacity=".5"/>
-<ellipse cx="160" cy="258" rx="30" ry="20" fill="url(#@soft)" opacity=".38"/>
-<ellipse cx="240" cy="258" rx="30" ry="20" fill="url(#@soft)" opacity=".5"/>
-<ellipse cx="200" cy="340" rx="34" ry="17" fill="url(#@soft)" opacity=".42"/>
-<ellipse cx="200" cy="324" rx="19" ry="9" fill="url(#@lite)" opacity=".28"/>
-<ellipse cx="166" cy="236" rx="22" ry="9" fill="url(#@lite)" opacity=".28"/>
-<ellipse cx="234" cy="236" rx="22" ry="9" fill="url(#@lite)" opacity=".2"/>
-<ellipse cx="168" cy="234" rx="17" ry="7" fill="url(#@soft)" opacity=".3" transform="translate(0,9)"/>
-<ellipse cx="232" cy="234" rx="17" ry="7" fill="url(#@soft)" opacity=".3" transform="translate(0,9)"/>
-<path d="M121,204 C134,200 141,226 137,254 C133,284 139,310 149,330 C151,336 145,340 141,334 C124,304 117,252 121,204 Z" fill="#484848" opacity=".3" filter="url(#@blur)"/>
-<path d="M279,204 C292,234 288,288 269,332 C266,338 260,334 262,328 C272,306 277,280 273,252 C269,224 274,202 279,204 Z" fill="#2c2c2c" opacity=".3" filter="url(#@blur)"/>
-</g>
-<path d="M197,240 C195,255 192,265 189,271 C194,275 206,275 211,271 C208,265 205,255 203,240 Z" fill="#6b6b6b" opacity=".3" filter="url(#@blur2)"/>
-<path d="M199,238 C200,251 201,261 203,269" stroke="#f7f7f7" stroke-opacity=".3" stroke-width="3.4" fill="none" filter="url(#@blur2)"/>
-<ellipse cx="200" cy="266" rx="5.4" ry="3.4" fill="url(#@lite)" opacity=".5"/>
-<path d="M189,272 C193,269 197,269 200,271" stroke="#5c5c5c" stroke-opacity=".45" stroke-width="1.7" fill="none" filter="url(#@blur3)"/>
-<ellipse cx="191.6" cy="271" rx="2.9" ry="1.8" fill="#3d3d3d" opacity=".72" transform="rotate(-14 191.6 271)"/>
-<ellipse cx="208.4" cy="271" rx="2.9" ry="1.8" fill="#3d3d3d" opacity=".72" transform="rotate(14 208.4 271)"/>
-<g>
-<path d="M151,221 C156,213 164,210 172,211 C180,212 184,216 185,221 C180,228 170,231 161,230 C155,229 152,226 151,221 Z" fill="#f1f1f1"/>
-<path d="M249,221 C244,213 236,210 228,211 C220,212 216,216 215,221 C220,228 230,231 239,230 C245,229 248,226 249,221 Z" fill="#f1f1f1"/>
-<g clip-path="url(#@eyeL)"><circle cx="168" cy="221" r="6.9" fill="url(#@iris)"/><circle cx="168" cy="221" r="6.9" fill="none" stroke="#2a2a2a" stroke-width=".9" stroke-opacity=".8"/>
-<circle class="pupil" cx="168" cy="221" r="3" fill="#0a0a0a"/><circle cx="165.9" cy="218.6" r="1.9" fill="#fff" opacity=".95"/><circle cx="171" cy="224" r="1" fill="#fff" opacity=".4"/>
-<ellipse cx="168" cy="214" rx="18" ry="5" fill="#2a2a2a" opacity=".16"/></g>
-<g clip-path="url(#@eyeR)"><circle cx="232" cy="221" r="6.9" fill="url(#@iris)"/><circle cx="232" cy="221" r="6.9" fill="none" stroke="#2a2a2a" stroke-width=".9" stroke-opacity=".8"/>
-<circle class="pupil" cx="232" cy="221" r="3" fill="#0a0a0a"/><circle cx="229.9" cy="218.6" r="1.9" fill="#fff" opacity=".95"/><circle cx="235" cy="224" r="1" fill="#fff" opacity=".4"/>
-<ellipse cx="232" cy="214" rx="18" ry="5" fill="#2a2a2a" opacity=".16"/></g>
-<g clip-path="url(#@eyeL)"><rect class="lid" x="149" y="207" width="38" height="26" fill="url(#@skin)"/></g>
-<g clip-path="url(#@eyeR)"><rect class="lid b2" x="213" y="207" width="38" height="26" fill="url(#@skin)"/></g>
-<path d="M151,220 C156,212 164,209 172,210 C180,211 184,215 185,220" stroke="#131313" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-<path d="M249,220 C244,212 236,209 228,210 C220,211 216,215 215,220" stroke="#131313" stroke-width="2.2" fill="none" stroke-linecap="round"/>
-<path d="M152,215 C157,208 166,205 174,206" stroke="#6b6b6b" stroke-opacity=".5" stroke-width=".9" fill="none"/>
-<path d="M248,215 C243,208 234,205 226,206" stroke="#6b6b6b" stroke-opacity=".5" stroke-width=".9" fill="none"/>
-<path d="M152,225 C158,230 170,233 183,229" stroke="#555" stroke-width=".8" fill="none" opacity=".55"/>
-<path d="M248,225 C242,230 230,233 217,229" stroke="#555" stroke-width=".8" fill="none" opacity=".55"/>
-<path d="M153,205 C160,197 173,195 185,199 C187,200 187,202 185,202 C173,198 161,200 154,207 C151,208 151,206 153,205 Z" fill="#1e1e1e"/>
-<path d="M247,205 C240,197 227,195 215,199 C213,200 213,202 215,202 C227,198 239,200 246,207 C249,208 249,206 247,205 Z" fill="#1e1e1e"/>
-<path d="M153,204 C161,197 173,195 184,198" stroke="#3a3a3a" stroke-width="1" fill="none" opacity=".5" transform="translate(0,-2)"/>
-<path d="M247,204 C239,197 227,195 216,198" stroke="#3a3a3a" stroke-width="1" fill="none" opacity=".5" transform="translate(0,-2)"/>
-</g>
-<g class="mouthg">
-<ellipse class="mhole" cx="200" cy="305" rx="17" ry="3.6" fill="#101010"/>
-<path d="M181,303 C187,296 194,294 200,297 C206,294 213,296 219,303 C213,307 207,308 200,307 C193,308 187,307 181,303 Z" fill="url(#@lip)"/>
-<path d="M182,305 C190,316 210,316 218,305 C211,312 189,312 182,305 Z" fill="url(#@lip)" opacity=".94"/>
-<path d="M192,300 C196,297 204,297 208,300" stroke="#f2f2f2" stroke-opacity=".24" stroke-width="1.2" fill="none"/>
-<path d="M192,309 C196,312 204,312 208,309" stroke="#f2f2f2" stroke-opacity=".2" stroke-width="1.4" fill="none"/>
-<path d="M181,303 C188,305 212,305 219,303" stroke="#4e4e4e" stroke-opacity=".38" stroke-width=".8" fill="none"/>
-<ellipse cx="200" cy="318" rx="13" ry="5" fill="url(#@soft)" opacity=".35"/>
-</g>
-<path d="M121,206 C124,160 146,128 200,128 C252,128 276,158 279,204 C272,188 252,168 222,164 C196,160 174,172 160,192 C152,206 142,222 135,244 C124,238 119,220 121,206 Z" fill="url(#@hair2)"/>
-<path d="M126,186 C134,150 160,130 200,130 C230,130 254,142 268,166 C252,160 228,158 206,164 C184,170 166,186 154,208 C148,222 140,240 133,262 C122,240 122,206 126,186 Z" fill="url(#@hair2)"/>
-<path d="M279,204 C274,168 256,146 228,139 C256,134 278,154 286,182 C290,196 288,210 282,218 C283,210 281,210 279,204 Z" fill="url(#@hair2)"/>
-<path d="M127,202 C121,244 124,290 137,326 C140,336 134,340 130,331 C114,298 111,244 119,202 Z" fill="url(#@hair2)"/>
-<path d="M273,202 C279,244 276,290 263,326 C260,336 266,340 270,331 C286,298 289,244 281,202 Z" fill="url(#@hair2)"/>
-<path d="M152,136 C174,120 208,116 234,128" stroke="#7d7d7d" stroke-opacity=".2" stroke-width="2.6" fill="none" filter="url(#@blur2)"/>
-<path d="M108,170 C102,230 106,298 96,362" stroke="#8f8f8f" stroke-opacity=".09" stroke-width="7" fill="none" filter="url(#@blur)"/>
-<path d="M294,174 C300,232 296,298 306,360" stroke="#8f8f8f" stroke-opacity=".07" stroke-width="7" fill="none" filter="url(#@blur)"/>
-<path d="M136,216 C132,256 134,294 144,324" stroke="#9a9a9a" stroke-opacity=".11" stroke-width="2" fill="none" filter="url(#@blur3)"/>
-<path d="M264,216 C268,256 266,294 256,324" stroke="#9a9a9a" stroke-opacity=".08" stroke-width="2" fill="none" filter="url(#@blur3)"/>
-<circle class="glint" cx="200" cy="246" r="152" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="1"/>
-</g>
-<rect width="400" height="520" filter="url(#@grain)" opacity=".06" style="mix-blend-mode:overlay" pointer-events="none"/>
-<rect width="400" height="520" fill="url(#@vig)" pointer-events="none"/>
-</svg>`;
-let avSeq = 0;
-const avatar = () => AVATAR_SVG.replace(/@/g, "a" + (++avSeq) + "_");
-$("#avMini").innerHTML = avatar();
-$("#avBig").innerHTML = avatar();
+    // halo exterieur
+    const hr = R * (1.65 + breathe * 2 + L * .22);
+    let gr = g.createRadialGradient(cx, cy, R * .25, cx, cy, hr);
+    gr.addColorStop(0, "rgba(255,255,255," + (.10 * coreA).toFixed(3) + ")");
+    gr.addColorStop(.45, "rgba(255,255,255," + (.045 * coreA).toFixed(3) + ")");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, hr, 0, 6.2832); g.fill();
+
+    // impulsions d'ecoute : une onde part du centre a chaque prise de parole
+    if (st === "listening") {
+      if (t > this.nextPulse) { this.pulses.push(t); this.nextPulse = t + (1.15 - L * .65); }
+      for (let i = this.pulses.length - 1; i >= 0; i--) {
+        const age = (t - this.pulses[i]) / 1.5;
+        if (age > 1) { this.pulses.splice(i, 1); continue; }
+        const r = R * (.55 + age * .95), a = (1 - age) * (.16 + L * .3);
+        g.strokeStyle = "rgba(255,255,255," + a.toFixed(3) + ")";
+        g.lineWidth = Math.max(1, S * .003 * (1 - age) + .4);
+        g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.stroke();
+      }
+    } else if (this.pulses.length) this.pulses.length = 0;
+
+    // anneaux fluides
+    for (let k = 0; k < this.rings; k++) {
+      const base = R * (.78 + k * .13);
+      const amp = (st === "thinking" ? .055 : .028) + L * .085 + (k === 0 ? .01 : 0);
+      const spin = t * (.18 + k * .11) * (k % 2 ? -1 : 1) * (st === "thinking" ? 2.6 : 1);
+      const m1 = 3 + k, m2 = 5 + k * 2;
+      g.beginPath();
+      for (let i = 0; i <= this.seg; i++) {
+        const th = (i / this.seg) * 6.2832;
+        const d = 1 + amp * (Math.sin(m1 * th + spin * 1.7 + k) * .6 + Math.sin(m2 * th - spin * 2.3) * .4);
+        const sq = 1 - .18 * Math.abs(Math.sin(th + spin * .5));   // legere perspective
+        const x = cx + Math.cos(th) * base * d, y = cy + Math.sin(th) * base * d * sq;
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.closePath();
+      g.strokeStyle = "rgba(255,255,255," + ((.26 - k * .045) * (.55 + coreA * .6)).toFixed(3) + ")";
+      g.lineWidth = Math.max(.8, S * (.0032 - k * .0005));
+      g.stroke();
+    }
+
+    // arc de reflexion
+    if (st === "thinking") {
+      const a0 = t * 2.4, sw = 1.25;
+      g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = Math.max(1.2, S * .006);
+      g.lineCap = "round";
+      g.beginPath(); g.arc(cx, cy, R * 1.2, a0, a0 + sw); g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.22)";
+      g.beginPath(); g.arc(cx, cy, R * 1.2, a0 + 3.14159, a0 + 3.14159 + sw * .6); g.stroke();
+      g.lineCap = "butt";
+    }
+
+    // noyau
+    const cr = R * (.60 + breathe + L * .07);
+    gr = g.createRadialGradient(cx, cy - cr * .12, cr * .04, cx, cy, cr);
+    gr.addColorStop(0, "rgba(255,255,255," + clamp(coreA + .25, 0, 1).toFixed(3) + ")");
+    gr.addColorStop(.32, "rgba(240,240,240," + (coreA * .55).toFixed(3) + ")");
+    gr.addColorStop(.72, "rgba(190,190,190," + (coreA * .16).toFixed(3) + ")");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, cr, 0, 6.2832); g.fill();
+    g.strokeStyle = "rgba(255,255,255," + (.18 + coreA * .3).toFixed(3) + ")";
+    g.lineWidth = Math.max(.7, S * .0016);
+    g.beginPath(); g.arc(cx, cy, cr * .97, 0, 6.2832); g.stroke();
+
+    // forme d'onde reelle pendant la parole
+    if (st === "speaking" && this.wave && this.detail !== "mini") {
+      const n = this.wave.length, w = R * 1.18, h = R * (.30 + L * .5);
+      g.save(); g.beginPath(); g.arc(cx, cy, R * 1.02, 0, 6.2832); g.clip();
+      for (let pass = 0; pass < 2; pass++) {
+        g.beginPath();
+        for (let i = 0; i <= 64; i++) {
+          const f = i / 64, v = (this.wave[Math.floor(f * (n - 1))] - 128) / 128;
+          const x = cx - w + f * w * 2;
+          const y = cy + v * h * (pass ? .45 : 1) * Math.sin(f * 3.14159);
+          i ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+        g.strokeStyle = pass ? "rgba(255,255,255,.3)" : "rgba(255,255,255,.85)";
+        g.lineWidth = Math.max(1, S * (pass ? .0025 : .0042));
+        g.stroke();
+      }
+      g.restore();
+    }
+
+    // particules en orbite
+    for (let i = 0; i < this.p.length; i++) {
+      const q = this.p[i];
+      q.a += q.s * (st === "thinking" ? .028 : .010) * (1 + L * 1.6);
+      const rr = R * q.r * (1 + L * .12), sq = 1 - .2 * Math.abs(Math.sin(q.a * .7 + t * .2));
+      const x = cx + Math.cos(q.a) * rr, y = cy + Math.sin(q.a) * rr * sq;
+      const a = (.12 + .4 * q.z) * (live ? .55 + L * .8 : .5);
+      g.fillStyle = "rgba(255,255,255," + clamp(a, 0, .9).toFixed(3) + ")";
+      const s2 = Math.max(.8, S * .0028 * (.5 + q.z));
+      g.beginPath(); g.arc(x, y, s2, 0, 6.2832); g.fill();
+    }
+  }
+}
 
 /* ======================= STOCKAGE LOCAL ======================= */
 const SKEY = "nyx.v3.store";
-const DEF_SET = { autoSpeak: true, voice: "vivienne", rate: "+4%", openMic: true, reveal: "normal", anim: true, haptic: true };
+const DEF_SET = { autoSpeak: true, voice: "vivienne", rate: "+4%", reveal: "normal", anim: true, haptic: true,
+                  stt: "local", silence: 900, bargeIn: true, voiceShort: true };
 let S = { v: 3, conversations: [], projects: [], settings: { ...DEF_SET }, active: null, project: null };
-let uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(SKEY) || "null");
     if (raw && raw.conversations) { S = raw; S.settings = { ...DEF_SET, ...(raw.settings || {}) }; S.projects = raw.projects || []; }
   } catch (e) {}
-  if (!S.conversations.length) {                      // reprise de l'historique V2
+  if (!S.conversations.length) {
     try {
       const old = JSON.parse(localStorage.getItem("nyx-mobile-history") || "[]");
       const msgs = old.filter(m => m && m.role && m.content).map(m => ({ role: m.role, content: m.content, id: m.id, latency: m.latency, q: m.q, rating: m.rating }));
@@ -428,17 +438,17 @@ function load() {
   }
 }
 let saveT = 0;
-function save(now) {
+function save(nowFlag) {
   clearTimeout(saveT);
   const run = () => {
     S.conversations = S.conversations.slice(-80);
     for (const c of S.conversations) if (c.msgs.length > 240) c.msgs = c.msgs.slice(-240);
-    for (let tries = 0; tries < 4; tries++) {
+    for (let i = 0; i < 4; i++) {
       try { localStorage.setItem(SKEY, JSON.stringify(S)); return; }
       catch (e) { if (S.conversations.length > 2) S.conversations.splice(0, Math.ceil(S.conversations.length / 3)); else return; }
     }
   };
-  now ? run() : (saveT = setTimeout(run, 400));
+  nowFlag ? run() : (saveT = setTimeout(run, 400));
 }
 load();
 const conv = () => S.conversations.find(c => c.id === S.active) || null;
@@ -450,7 +460,7 @@ function newConv(silent) {
 }
 function titleOf(c) { return c.title || (c.msgs.find(m => m.role === "user")?.content || "Nouvelle discussion").slice(0, 60); }
 
-/* ======================= MARKDOWN (echappe d'abord) ======================= */
+/* ======================= MARKDOWN ======================= */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function md(src) {
   const blocks = [];
@@ -468,18 +478,17 @@ function md(src) {
           .replace(/<br>\s*(<\/?(ul|ol|h3|pre|hr))/g, "$1").replace(/(<\/(ul|ol|h3|pre)>|<hr>)\s*<br>/g, "$1");
 }
 
-/* ======================= OUTILS UI ======================= */
+/* ======================= OUTILS D'INTERFACE ======================= */
 const main = $("#main"), chat = $("#chat"), input = $("#input"), sendBtn = $("#sendBtn"), toastEl = $("#toast");
 let toastT = 0;
-function toast(t) { toastEl.textContent = t; toastEl.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("on"), 2100); }
+function toast(t) { toastEl.textContent = t; toastEl.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove("on"), 2200); }
 function buzz(ms) { if (S.settings.haptic && navigator.vibrate) try { navigator.vibrate(ms || 12); } catch (e) {} }
 const nearBottom = () => main.scrollHeight - main.scrollTop - main.clientHeight < 140;
-const toBottom = (smooth) => main.scrollTo({ top: main.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+const toBottom = sm => main.scrollTo({ top: main.scrollHeight, behavior: sm ? "smooth" : "auto" });
 function copy(t) {
   const done = () => { toast("Copié"); buzz(); };
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done).catch(() => fallback());
-  else fallback();
-  function fallback() { const a = el("textarea"); a.value = t; a.style.position = "fixed"; a.style.opacity = "0"; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); done(); } catch (e) { toast("Copie impossible"); } a.remove(); }
+  const fallback = () => { const a = el("textarea"); a.value = t; a.style.position = "fixed"; a.style.opacity = "0"; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); done(); } catch (e) { toast("Copie impossible"); } a.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done).catch(fallback); else fallback();
 }
 function sheet(title, rows) {
   const d = $("#sheet"), b = $("#sheetBody");
@@ -539,56 +548,60 @@ const SUGG = ["Fais le point sur l'etat de sante de cette machine",
   "Ressources: RAM, disque et processus les plus lourds",
   "Que sais-tu sur AppVision ? Cite la source",
   "Trois derniers evenements du journal System"];
+let holoHome = null;
 function paintEmpty() {
   const w = el("div", "empty");
-  const big = el("div", "big"); big.innerHTML = avatar(); w.appendChild(big);
+  const cv = el("canvas", "holo-home"); cv.id = "holoHome"; cv.setAttribute("aria-hidden", "true");
+  w.appendChild(cv);
   w.appendChild(el("h2", null, "NYX"));
   w.appendChild(el("p", null, "Couche agent BEWOLF : diagnostics du lab, memoire documentaire, recherche publique. Les retours servent a l'apprentissage."));
   const ch = el("div", "chips");
   for (const s of SUGG) { const b = el("button", "chip", s); b.onclick = () => submit(s); ch.appendChild(b); }
   w.appendChild(ch); chat.appendChild(w);
+  if (holoHome) holoHome.stop();
+  holoHome = new Holo(cv, "home");
+  if (S.settings.anim) holoHome.start(); else holoHome.draw(0);
 }
 function msgNode(m, i) {
   const node = el("div", "msg " + (m.role === "user" ? "user" : "bot") + (m.error ? " err" : ""));
   const b = el("div", "bubble");
   if (m.role === "user") b.textContent = m.content; else b.innerHTML = md(m.content);
   node.appendChild(b);
-  if (m.role === "assistant" && !m.error) node.appendChild(actsNode(m, i, b));
+  if (m.role === "assistant" && !m.error) node.appendChild(actsNode(m, i));
   return node;
 }
-function actsNode(m, i, bubble) {
+function actsNode(m, i) {
   const a = el("div", "acts");
   const mk = (icon, label, fn, cls) => { const x = el("button", "act" + (cls ? " " + cls : "")); x.innerHTML = icon; x.setAttribute("aria-label", label); x.onclick = () => fn(x); a.appendChild(x); return x; };
   mk(ICON.copy, "Copier", () => copy(m.content));
   mk(ICON.regen, "Regenerer", () => regen(i));
   mk(ICON.play, "Lecture audio", () => speakFull(m.content));
-  const up = mk(ICON.up, "Utile", x => rate(i, "up", a), m.rating === "up" ? "on" : "");
-  const dn = mk(ICON.down, "A corriger", x => rate(i, "down", a), m.rating === "down" ? "on" : "");
+  mk(ICON.up, "Utile", () => rate(i, "up", a), m.rating === "up" ? "on" : "");
+  mk(ICON.down, "A corriger", () => rate(i, "down", a), m.rating === "down" ? "on" : "");
   if (m.latency != null) a.appendChild(el("span", "lat", m.latency + " s"));
   return a;
 }
 function paint() {
   chat.innerHTML = "";
+  if (holoHome) { holoHome.stop(); holoHome = null; }
   const c = conv();
   if (!c || !c.msgs.length) { paintEmpty(); renderDrawer(); return; }
   c.msgs.forEach((m, i) => chat.appendChild(msgNode(m, i)));
   renderDrawer(); requestAnimationFrame(() => toBottom(false));
 }
-
-/* ---- affichage progressif : texte brut revele, puis markdown final ---- */
 let revealTok = 0;
 function reveal(bubble, text) {
   const tok = ++revealTok;
   if (S.settings.reveal === "instant") { bubble.innerHTML = md(text); return Promise.resolve(); }
   const cps = S.settings.reveal === "rapide" ? 2200 : Math.min(1500, Math.max(190, text.length / 1.45));
   return new Promise(done => {
-    const span = el("span"); const cur = el("span", "cursor");
+    const span = el("span"), cur = el("span", "cursor");
     bubble.innerHTML = ""; bubble.append(span, cur);
-    let i = 0, last = performance.now(), stick = nearBottom();
+    let i = 0, last = now(), stick = nearBottom();
     bubble.onclick = () => { i = text.length; };
-    const step = now => {
+    const step = t => {
       if (tok !== revealTok) return done();
-      i = Math.min(text.length, i + Math.max(1, Math.ceil(cps * (now - last) / 1000))); last = now;
+      i = Math.min(text.length, i + Math.max(1, Math.ceil(cps * (t - last) / 1000))); last = t;
       span.textContent = text.slice(0, i);
       if (stick) toBottom(false);
       if (i < text.length) requestAnimationFrame(step);
@@ -623,17 +636,16 @@ async function api(path, body, timeout) {
   } finally { clearTimeout(t); }
 }
 
-/* ======================= ENVOI / REPONSE ======================= */
+/* ======================= TOUR DE CONVERSATION ======================= */
 let busy = false, curReq = null;
 function setBusy(v) {
   busy = v;
   sendBtn.disabled = v ? false : !(input.value.trim() || atts.length);
-  sendBtn.classList.toggle("stop", v);
   sendBtn.innerHTML = v ? '<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg>'
                         : '<svg class="i" viewBox="0 0 24 24"><path d="M12 20V5M6 11l6-6 6 6"/></svg>';
   sendBtn.setAttribute("aria-label", v ? "Arreter" : "Envoyer");
 }
-async function submit(text) {
+async function submit(text, viaVoice) {
   if (busy) return;
   let t = (text != null ? text : input.value).trim();
   if (atts.length) {
@@ -642,23 +654,28 @@ async function submit(text) {
   }
   if (!t) return;
   if (text == null) { input.value = ""; grow(); }
-  let c = conv() || newConv(true);
+  const c = conv() || newConv(true);
   if (!c.msgs.length) $(".empty")?.remove();
+  if (holoHome) { holoHome.stop(); holoHome = null; }
   c.msgs.push({ role: "user", content: t });
   c.up = Date.now();
   chat.appendChild(msgNode(c.msgs[c.msgs.length - 1], c.msgs.length - 1));
   toBottom(true); save(); renderDrawer();
-  await runTurn(c);
+  return runTurn(c, viaVoice);
 }
-async function runTurn(c) {
-  setBusy(true); thinking(true); vState("think");
-  const t0 = performance.now();
+async function runTurn(c, viaVoice) {
+  setBusy(true); thinking(true); VS.set("thinking");
+  const t0 = now();
   const msgs = c.msgs.filter(m => !m.error).map(m => ({ role: m.role, content: m.content }));
+  const voiceTurn = !!(viaVoice || voiceOpen);
   let out = null, err = null;
   curReq = new AbortController();
   try {
     const r = await fetch("/api/chat", { method: "POST", signal: curReq.signal, cache: "no-store",
-      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs }) });
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: msgs, mode: voiceTurn ? "voice" : "text",
+        prewarm: voiceTurn ? { voice: S.settings.voice, rate: S.settings.rate } : null,
+        brief: voiceTurn && S.settings.voiceShort }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.detail || d.error || ("HTTP " + r.status));
     out = d;
@@ -666,20 +683,21 @@ async function runTurn(c) {
   curReq = null; thinking(false);
   const m = err ? { role: "assistant", content: err, error: true }
                 : { role: "assistant", content: out.content || "(reponse vide)", id: out.id,
-                    latency: out.latency_s != null ? out.latency_s : Math.round((performance.now() - t0) / 100) / 10,
-                    q: msgs[msgs.length - 1].content };
+                    latency: out.latency_s != null ? out.latency_s : Math.round((now() - t0) / 100) / 10,
+                    route: out.route, q: msgs[msgs.length - 1].content };
   c.msgs.push(m); c.up = Date.now();
   if (!c.title && c.msgs.length <= 2) c.title = titleOf(c).slice(0, 48);
   save(); renderDrawer();
   const idx = c.msgs.length - 1;
   const node = el("div", "msg bot" + (m.error ? " err" : ""));
   const bubble = el("div", "bubble"); node.appendChild(bubble); chat.appendChild(node);
-  const voice = voiceOpen || S.settings.autoSpeak;
-  if (!m.error && voice) speakFull(m.content);      // la voix part sans attendre la fin du rendu
+  const willSpeak = !m.error && (voiceTurn || S.settings.autoSpeak);
+  const spoken = willSpeak ? speakFull(m.content) : null;   // la voix part avant le rendu
   await reveal(bubble, m.content);
-  if (!m.error) node.appendChild(actsNode(m, idx, bubble));
+  if (!m.error) node.appendChild(actsNode(m, idx));
   setBusy(false);
-  if (!voice) vState("idle");
+  if (spoken) await spoken;
+  return { ok: !m.error, latency: m.latency, chars: m.content.length };
 }
 async function regen(i) {
   if (busy) return;
@@ -695,32 +713,65 @@ async function rate(i, r, acts) {
   let correction = "";
   if (r === "down") {
     const v = await ask({ title: "Ce qui n'allait pas", text: "Ecris la bonne reponse ou ce qui manquait. Rien ne sert a l'entrainement sans le tri de Sigma.", input: "", ph: "La bonne reponse etait…", ok: "Envoyer", cancel: "Juste un retour negatif" });
-
     correction = v || "";
   }
   try {
     await api("/api/feedback", { id: m.id, rating: r, question: m.q || "", answer: m.content, correction });
     m.rating = r; save();
-    acts.querySelectorAll(".act").forEach((b, k) => { if (k === 3 || k === 4) b.classList.remove("on"); });
-    acts.querySelectorAll(".act")[r === "up" ? 3 : 4].classList.add("on");
+    const btns = acts.querySelectorAll(".act");
+    btns[3].classList.remove("on"); btns[4].classList.remove("on");
+    btns[r === "up" ? 3 : 4].classList.add("on");
     toast("Retour enregistre"); buzz();
   } catch (e) { toast("Retour non enregistre"); }
 }
 
+/* ======================= HOLOGRAMMES ET ETAT VOCAL ======================= */
+const holoMini = new Holo($("#holoMini"), "mini");
+const holoBig = new Holo($("#holoBig"), "big");
+const VS = {
+  state: "idle", level: 0,
+  set(s) {
+    if (s === this.state) return;
+    this.state = s;
+    holoMini.setState(s); holoBig.setState(s);
+    const L = { idle: ["Prête", "Parle quand tu veux, je t'écoute en continu."],
+                listening: ["Je t'écoute", "Parle normalement : je détecte la fin de ta phrase."],
+                capturing: ["Je t'écoute", "Parle normalement : je détecte la fin de ta phrase."],
+                transcribing: ["Transcription", "Je transforme ta phrase en texte, en local."],
+                thinking: ["NYX réfléchit", "Le moteur local traite ta demande."],
+                speaking: ["NYX parle", "Coupe-lui la parole quand tu veux : parle, ou appuie sur Interrompre."] }[s] || ["Prête", ""];
+    const lab = $("#vlabel"), sub = $("#vsub");
+    if (lab) lab.textContent = mic.denied ? "Micro refusé" : mic.muted ? "Micro coupé" : L[0];
+    if (sub) sub.textContent = mic.denied ? "Autorise le micro pour NYX dans les réglages du site, puis rouvre le mode vocal."
+                             : mic.muted ? "Appuie sur Micro pour reprendre l'écoute continue." : L[1];
+  },
+  lvl(v) {
+    this.level = v;
+    holoMini.setLevel(v); holoBig.setLevel(v);
+    const b = $("#vlevel"); if (b) b.style.width = clamp(v * 140, 0, 100).toFixed(1) + "%";
+  },
+  err(t) { const e = $("#verr"); if (e) e.textContent = t || ""; if (t) console.warn("[nyx-voix]", t); },
+  met(t) { const e = $("#vmet"); if (e) e.textContent = t || ""; },
+  trans(t) { const e = $("#vtrans"); if (e) e.textContent = t || ""; }
+};
+holoMini.start();
 
-/* ======================= VOIX : SYNTHESE ======================= */
+/* ======================= SORTIE AUDIO : VOIX DE NYX ======================= */
 const AC = window.AudioContext || window.webkitAudioContext;
-let actx = null, analyser = null, graph = false, buf8 = null;
+let actx = null, outAnalyser = null, outBuf = null, outWired = new WeakMap();
 const players = [new Audio(), new Audio()];
 players.forEach(p => { p.preload = "auto"; p.playsInline = true; });
-const wired = new WeakMap();
-function audioInit() {
-  if (!AC) return false;
-  try { if (!actx) { actx = new AC(); analyser = actx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = .6; analyser.connect(actx.destination); buf8 = new Uint8Array(analyser.fftSize); } } catch (e) { return false; }
-  if (actx.state === "suspended") actx.resume().catch(() => {});
-  if (actx.state !== "running") return graph;
-  for (const p of players) if (!wired.has(p)) { try { const s = actx.createMediaElementSource(p); s.connect(analyser); wired.set(p, s); graph = true; } catch (e) {} }
-  return graph;
+async function audioCtx() {
+  if (!AC) return null;
+  if (!actx) { actx = new AC({ latencyHint: "interactive" }); }
+  if (actx.state === "suspended") { try { await actx.resume(); } catch (e) {} }
+  return actx;
+}
+async function wireOut() {
+  const a = await audioCtx(); if (!a || a.state !== "running") return false;
+  if (!outAnalyser) { outAnalyser = a.createAnalyser(); outAnalyser.fftSize = 512; outAnalyser.smoothingTimeConstant = .55; outAnalyser.connect(a.destination); outBuf = new Uint8Array(outAnalyser.fftSize); }
+  for (const p of players) if (!outWired.has(p)) { try { a.createMediaElementSource(p).connect(outAnalyser); outWired.set(p, 1); } catch (e) {} }
+  return true;
 }
 function speakable(t) {
   return String(t || "")
@@ -737,13 +788,13 @@ function splitSpeech(t) {
   const out = []; let b = "";
   for (const part of s.split(/(?<=[.!?…:;])\s+/)) {
     if (!part) continue;
-    if (b && (b + " " + part).length > 190) { out.push(b); b = part; } else b = b ? b + " " + part : part;
-    while (b.length > 260) { out.push(b.slice(0, 260)); b = b.slice(260); }
+    if (b && (b + " " + part).length > 170) { out.push(b); b = part; } else b = b ? b + " " + part : part;
+    while (b.length > 240) { out.push(b.slice(0, 240)); b = b.slice(240); }
   }
   if (b) out.push(b);
   return out.slice(0, 30);
 }
-let speakTok = 0, speaking = false, curText = "", lastSpeakStart = 0;
+let speakTok = 0, speaking = false, spokenNow = "", speakStart = 0, ttsFirstMs = null;
 async function ttsFetch(t) {
   const r = await fetch("/api/tts", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text: t, voice: S.settings.voice, rate: S.settings.rate }) });
@@ -756,10 +807,10 @@ function playUrl(url, slot, tok) {
   return new Promise(res => {
     const p = players[slot]; let done = false;
     const fin = () => { if (done) return; done = true; clearInterval(g); p.onended = p.onerror = null; try { URL.revokeObjectURL(url); } catch (e) {} res(); };
-    const g = setInterval(() => { if (tok !== speakTok) { try { p.pause(); } catch (e) {} fin(); } }, 110);
+    const g = setInterval(() => { if (tok !== speakTok) { try { p.pause(); } catch (e) {} fin(); } }, 90);
     p.onended = fin; p.onerror = fin;
-    p.src = url; audioInit();
-    p.play().then(() => { lastSpeakStart = performance.now(); meter(); }).catch(fin);
+    p.src = url;
+    wireOut().then(() => p.play().then(() => { speakStart = now(); if (ttsFirstMs == null) ttsFirstMs = Math.round(speakStart - ttsT0); outLoop(); }).catch(fin));
   });
 }
 function sayLocal(t, tok) {
@@ -769,149 +820,254 @@ function sayLocal(t, tok) {
     const fr = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith("fr"));
     u.voice = fr.find(v => /denise|amelie|audrey|marie|female|femme|julie|charlotte/i.test(v.name)) || fr[0] || null;
     u.onend = u.onerror = () => res();
-    lastSpeakStart = performance.now(); meter();
-    speechSynthesis.speak(u);
+    speakStart = now(); if (ttsFirstMs == null) ttsFirstMs = Math.round(speakStart - ttsT0);
+    outLoop(); speechSynthesis.speak(u);
     const g = setInterval(() => { if (tok !== speakTok) { clearInterval(g); try { speechSynthesis.cancel(); } catch (e) {} res(); } else if (!speechSynthesis.speaking && !speechSynthesis.pending) clearInterval(g); }, 140);
   });
+}
+let ttsT0 = 0, outRun = false;
+function outLoop() {
+  if (outRun) return; outRun = true;
+  const step = () => {
+    if (!speaking) { outRun = false; VS.lvl(0); holoBig.setWave(null); holoMini.setWave(null); return; }
+    let m = .35;
+    if (outAnalyser) {
+      outAnalyser.getByteTimeDomainData(outBuf);
+      let s = 0; for (let i = 0; i < outBuf.length; i += 2) { const d = (outBuf[i] - 128) / 128; s += d * d; }
+      m = clamp(Math.sqrt(s / (outBuf.length / 2)) * 4.0, 0, 1);
+      holoBig.setWave(outBuf); holoMini.setWave(null);
+    } else { const x = now() / 1000; m = clamp(.34 + .3 * Math.sin(x * 11.3) + .2 * Math.sin(x * 19.7), 0, 1); }
+    VS.lvl(m);
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 async function speakFull(text) {
   const chunks = splitSpeech(text); if (!chunks.length) return;
   stopSpeak(); const tok = ++speakTok;
-  speaking = true; vState();
+  speaking = true; lastSpoken = speakable(text); ttsT0 = now(); ttsFirstMs = null; VS.set("speaking");
   const cache = [];
   const pre = i => { if (i < chunks.length && !cache[i]) cache[i] = ttsFetch(chunks[i]).catch(() => null); return cache[i]; };
   pre(0); pre(1);
   for (let i = 0; i < chunks.length; i++) {
     if (tok !== speakTok) return;
-    curText = chunks[i];
+    spokenNow = chunks[i];
     let url = null; try { url = await pre(i); } catch (e) { url = null; }
     pre(i + 1); pre(i + 2);
     if (tok !== speakTok) { if (url) try { URL.revokeObjectURL(url); } catch (e) {} return; }
     if (url) await playUrl(url, i % 2, tok); else await sayLocal(chunks[i], tok);
   }
-  if (tok === speakTok) { speaking = false; curText = ""; setMouth(0); vState(); }
+  if (tok === speakTok) { speaking = false; spokenNow = ""; VS.lvl(0); VS.set(voiceOpen ? "listening" : "idle"); }
 }
 function stopSpeak() {
-  speakTok++; speaking = false; curText = "";
+  speakTok++; speaking = false; spokenNow = "";
   for (const p of players) { try { p.pause(); } catch (e) {} }
   if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
-  setMouth(0); vState();
-}
-/* ---- animation de l'avatar pilotee par l'audio ---- */
-const avHosts = [$("#avMini"), $("#avBig")];
-let mouth = 0, level = 0, meterRun = false;
-function setMouth(v) { mouth = v; for (const h of avHosts) h.style.setProperty("--mouth", v.toFixed(3)); }
-function setLevel(v) {
-  level = v;
-  for (const h of avHosts) h.style.setProperty("--level", v.toFixed(3));
-  const rs = [$("#r1"), $("#r2"), $("#r3")];
-  rs.forEach((r, k) => { if (!r) return; const s = 1 + v * (.07 - k * .015); r.setAttribute("transform", "scale(" + s.toFixed(4) + ") translate(" + (100 * (1 - s) / s).toFixed(2) + "," + (100 * (1 - s) / s).toFixed(2) + ")"); r.setAttribute("stroke-opacity", (.035 + v * (.26 - k * .06)).toFixed(3)); });
-}
-function pulse(v) { level = Math.max(level, Math.min(1, v)); }
-function meter() {
-  if (meterRun) return; meterRun = true;
-  const t0 = performance.now();
-  const loop = now => {
-    let m = 0;
-    if (speaking) {
-      if (graph && analyser) {
-        analyser.getByteTimeDomainData(buf8);
-        let s = 0; for (let i = 0; i < buf8.length; i += 2) { const d = (buf8[i] - 128) / 128; s += d * d; }
-        m = Math.min(1, Math.sqrt(s / (buf8.length / 2)) * 4.2);
-      } else {
-        const x = (now - t0) / 1000;
-        m = Math.max(0, .34 + .3 * Math.sin(x * 11.3) + .22 * Math.sin(x * 19.7 + 1.1) + .12 * Math.sin(x * 31.1));
-      }
-      pulse(m * .9);
-    }
-    setMouth(mouth + (m - mouth) * (m > mouth ? .55 : .22));
-    setLevel(level * .9);
-    if (S.settings.anim && (speaking || level > .01 || mouth > .01)) requestAnimationFrame(loop);
-    else { meterRun = false; setMouth(0); setLevel(0); }
-  };
-  requestAnimationFrame(loop);
+  VS.lvl(0); holoBig.setWave(null);
 }
 
-/* ======================= VOIX : ECOUTE CONTINUE ======================= */
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, recDict = null, voiceOpen = false, micOn = true, listening = false;
-let finalBuf = "", commitT = 0, restartT = 0, vmode = "idle";
+/* ======================= ENTREE AUDIO : MICRO, VAD, TRANSCRIPTION ======================= */
+/* Le micro reste ouvert pendant toute la session vocale. Un detecteur d'activite local
+   decoupe les phrases ; seul l'extrait parle part vers la passerelle, au format PCM brut
+   16 kHz, pour une transcription locale sur le PC de Sigma. Aucun service tiers. */
+const WORKLET_SRC = `
+class PcmCap extends AudioWorkletProcessor {
+  constructor(){ super(); this.ratio = sampleRate/16000; this.acc=0; this.sum=0; this.n=0;
+                 this.out=new Float32Array(4096); this.len=0; this.q=0; this.rms=0; }
+  process(inputs){
+    const ch = inputs[0] && inputs[0][0];
+    if(!ch) return true;
+    let e=0;
+    for(let i=0;i<ch.length;i++){
+      const v=ch[i]; e+=v*v; this.sum+=v; this.n++; this.acc+=1;
+      if(this.acc>=this.ratio){ this.acc-=this.ratio;
+        if(this.len<this.out.length) this.out[this.len++]=this.sum/this.n;
+        this.sum=0; this.n=0; }
+    }
+    this.rms=Math.max(this.rms, Math.sqrt(e/ch.length));
+    if(++this.q>=8){
+      const pcm=new Int16Array(this.len);
+      for(let i=0;i<this.len;i++){ const v=Math.max(-1,Math.min(1,this.out[i])); pcm[i]= v<0 ? v*32768 : v*32767; }
+      this.port.postMessage({pcm:pcm, rms:this.rms}, [pcm.buffer]);
+      this.len=0; this.q=0; this.rms=0;
+    }
+    return true;
+  }
+}
+registerProcessor('pcm-cap', PcmCap);`;
+
+const mic = { stream: null, node: null, src: null, on: false, muted: false, denied: false, sr: 16000, frames: 0 };
+const VAD = { floor: .006, speaking: false, startedAt: 0, lastVoice: 0, chunks: [], pre: [], preN: 0, level: 0 };
+const PRE_ROLL = 5;                       // ~110 ms de contexte avant le debut de parole
+const MIN_UTT = 0.35, MAX_UTT = 18;
+
+function micReset() {
+  VAD.speaking = false; VAD.chunks = []; VAD.pre = []; VAD.preN = 0; VAD.lastVoice = 0; VAD.startedAt = 0;
+}
+async function micStart() {
+  if (mic.on) return true;
+  VS.err("");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { mic.denied = true; VS.err("Ce navigateur ne donne pas acces au micro."); return false; }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: {
+      echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  } catch (e) {
+    mic.denied = true;
+    VS.err(e && e.name === "NotAllowedError" ? "Micro refusé. Autorise le micro pour NYX dans les réglages du site, puis rouvre le mode vocal."
+         : e && e.name === "NotFoundError" ? "Aucun micro détecté sur cet appareil."
+         : "Micro indisponible : " + (e && e.name ? e.name : e));
+    VS.set(VS.state); return false;
+  }
+  mic.denied = false; mic.stream = stream;
+  const a = await audioCtx();
+  if (!a) { VS.err("Audio indisponible sur ce navigateur."); return false; }
+  mic.sr = a.sampleRate;
+  mic.src = a.createMediaStreamSource(stream);
+  try {
+    if (!micStart._mod) {
+      const u = URL.createObjectURL(new Blob([WORKLET_SRC], { type: "text/javascript" }));
+      await a.audioWorklet.addModule(u); URL.revokeObjectURL(u); micStart._mod = true;
+    }
+    mic.node = new AudioWorkletNode(a, "pcm-cap", { numberOfInputs: 1, numberOfOutputs: 0 });
+    mic.node.port.onmessage = e => onFrame(e.data.pcm, e.data.rms);
+    mic.src.connect(mic.node);
+  } catch (e) {                                   // repli : ScriptProcessor
+    const sp = a.createScriptProcessor(2048, 1, 1);
+    const ratio = a.sampleRate / 16000; let acc = 0, sum = 0, n = 0;
+    sp.onaudioprocess = ev => {
+      const ch = ev.inputBuffer.getChannelData(0); const out = [];
+      let en = 0;
+      for (let i = 0; i < ch.length; i++) { const v = ch[i]; en += v * v; sum += v; n++; acc += 1;
+        if (acc >= ratio) { acc -= ratio; out.push(sum / n); sum = 0; n = 0; } }
+      const pcm = new Int16Array(out.length);
+      for (let i = 0; i < out.length; i++) { const v = clamp(out[i], -1, 1); pcm[i] = v < 0 ? v * 32768 : v * 32767; }
+      onFrame(pcm, Math.sqrt(en / ch.length));
+    };
+    mic.src.connect(sp); const sink = a.createGain(); sink.gain.value = 0; sp.connect(sink); sink.connect(a.destination);
+    mic.node = sp;
+  }
+  mic.on = true; mic.frames = 0; micReset();
+  return true;
+}
+function micStop() {
+  try { if (mic.node) { mic.node.port && (mic.node.port.onmessage = null); mic.node.onaudioprocess = null; mic.node.disconnect(); } } catch (e) {}
+  try { if (mic.src) mic.src.disconnect(); } catch (e) {}
+  try { if (mic.stream) mic.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+  mic.node = mic.src = mic.stream = null; mic.on = false; micReset(); VS.lvl(0);
+}
+function onFrame(pcm, rms) {
+  if (!mic.on) return;
+  mic.frames++;
+  VAD.level = rms;
+  if (!speaking && VS.state !== "thinking" && VS.state !== "transcribing") VS.lvl(clamp(rms * 7, 0, 1));
+  if (mic.muted) return;
+  const t = now() / 1000;
+  const thr = Math.max(.011, VAD.floor * 3.0);
+  const bargeThr = Math.max(.028, VAD.floor * 6.5);
+  const voice = speaking ? rms > bargeThr : rms > thr;
+  if (!VAD.speaking && !voice) VAD.floor = VAD.floor * .97 + rms * .03;
+
+  if (speaking) {                                   // interruption : NYX parle, Sigma reprend la parole
+    if (!S.settings.bargeIn) return;
+    if (voice && now() - speakStart > 400) {
+      VAD.lastVoice = VAD.lastVoice || t;
+      if (t - VAD.lastVoice > .22) { stopSpeak(); buzz(18); VS.set("listening"); VAD.lastVoice = 0; }
+    } else if (!voice) VAD.lastVoice = 0;
+    return;
+  }
+  if (!pcm || !pcm.length) return;
+
+  if (!VAD.speaking) {                              // pre-roll glissant
+    VAD.pre.push(pcm); VAD.preN += pcm.length;
+    while (VAD.pre.length > PRE_ROLL) VAD.preN -= VAD.pre.shift().length;
+    if (voice) { VAD.speaking = true; VAD.startedAt = t; VAD.lastVoice = t; VAD.chunks = VAD.pre.slice(); VAD.pre = []; VAD.preN = 0; VS.set("capturing"); }
+    return;
+  }
+  VAD.chunks.push(pcm);
+  if (voice) VAD.lastVoice = t;
+  const dur = t - VAD.startedAt;
+  const sil = t - VAD.lastVoice;
+  if ((sil * 1000 >= S.settings.silence && dur > MIN_UTT) || dur > MAX_UTT) {
+    const parts = VAD.chunks; micReset();
+    const len = parts.reduce((n, p) => n + p.length, 0);
+    const buf = new Int16Array(len); let o = 0;
+    for (const p of parts) { buf.set(p, o); o += p.length; }
+    const seconds = len / 16000;
+    if (seconds < MIN_UTT) { VS.set("listening"); return; }
+    utterance(buf, seconds);
+  }
+}
+
+/* --- transcription --- */
 const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 function isEcho(t) {
-  const n = norm(t); if (n.length < 7) return true;
-  const c = norm(curText); if (!c) return false;
-  if (c.includes(n)) return true;
-  const w = n.split(" "); let hit = 0; for (const x of w) if (x.length > 2 && c.includes(x)) hit++;
-  return hit / w.length > .6;
+  const n = norm(t); if (!n) return true;
+  const c = norm(lastSpoken); if (!c) return false;
+  if (c.includes(n) && n.length > 6) return true;
+  const w = n.split(" ").filter(x => x.length > 2); if (!w.length) return false;
+  let hit = 0; for (const x of w) if (c.includes(x)) hit++;
+  return hit / w.length > .7;
 }
-function vState(force) {
-  if (force) vmode = force;
-  const lab = $("#vlabel"), sub = $("#vsub"), mb = $("#vmic");
-  let L = "Prete", U = "Parle quand tu veux, je t'ecoute en continu.";
-  if (speaking) { L = "NYX parle"; U = "Coupe-lui la parole quand tu veux : parle, ou appuie sur Interrompre."; }
-  else if (busy) { L = "NYX reflechit"; U = "Le moteur local traite ta demande."; }
-  else if (!micOn) { L = "Micro coupe"; U = "Appuie sur Micro pour reprendre l'ecoute continue."; }
-  else if (listening) { L = "Je t'ecoute"; U = "Pas besoin d'appuyer : parle normalement, une pause suffit."; }
-  if (lab) lab.textContent = L;
-  if (sub) sub.textContent = U;
-  if (mb) mb.classList.toggle("off", !micOn);
-  const ml = $("#vmicLab"); if (ml) ml.textContent = micOn ? "Micro" : "Coupe";
-  $("#voiceBtn").style.color = voiceOpen ? "#fff" : "";
-  if (micOn && listening && !speaking && !busy) pulse(.22);
-  if (level > .01 && !meterRun) meter();
+let lastSpoken = "";
+async function sttLocal(buf, seconds) {
+  const t0 = now();
+  const r = await fetch("/api/stt", { method: "POST", cache: "no-store",
+    headers: { "Content-Type": "application/octet-stream", "X-Nyx-Rate": "16000" }, body: buf.buffer });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || d.error || ("HTTP " + r.status));
+  return { text: (d.text || "").trim(), ms: Math.round(now() - t0), server: d.ms, engine: d.engine || "local", seconds };
 }
-function recStart() {
-  if (!rec || listening || !voiceOpen || !micOn) return;
-  try { rec.start(); } catch (e) {}
+const VLOG = [];
+let pending = null;
+async function utterance(buf, seconds) {
+  if (!voiceOpen) return;
+  if (busy) { pending = { buf, seconds }; VS.set("thinking"); return; }   // pas de double envoi
+  VS.set("transcribing");
+  const T0 = now();
+  let res = null;
+  try { res = await sttLocal(buf, seconds); }
+  catch (e) {
+    VS.err("Transcription indisponible : " + e.message + ". Reessaie ou passe au clavier.");
+    VS.set("listening"); return;
+  }
+  if (!res.text) { VS.err("Je n'ai rien compris. Reparle un peu plus fort."); VS.set("listening"); return; }
+  if (isEcho(res.text)) { VS.set("listening"); return; }
+  VS.err(""); VS.trans(res.text);
+  const chatT0 = now();
+  const out = await submit(res.text, true);
+  const rec = { at: new Date().toISOString(), sec: +seconds.toFixed(2), stt: res.ms, sttServer: res.server,
+                chat: Math.round(now() - chatT0), tts: ttsFirstMs, total: Math.round(now() - T0),
+                chars: out ? out.chars : 0, ok: !!(out && out.ok) };
+  VLOG.push(rec); if (VLOG.length > 30) VLOG.shift();
+  VS.met("transcription " + rec.stt + " ms · reponse " + rec.chat + " ms · voix " + (rec.tts != null ? rec.tts + " ms" : "-"));
+  fetch("/api/voicelog", { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ build: BUILD, exchange: rec }) }).catch(() => {});
+  VS.trans("");
+  if (voiceOpen) VS.set("listening");
+  if (pending && voiceOpen) { const p = pending; pending = null; setTimeout(() => utterance(p.buf, p.seconds), 60); }
 }
-function recStop() { clearTimeout(restartT); if (rec) try { rec.abort(); } catch (e) {} listening = false; }
-function commit() {
-  const t = finalBuf.trim(); finalBuf = ""; $("#vtrans").textContent = "";
-  if (!t || busy) return;
-  submit(t);
-}
-function buildRec() {
-  if (!SR) return null;
-  const r = new SR();
-  r.lang = "fr-FR"; r.interimResults = true; r.continuous = true; r.maxAlternatives = 1;
-  r.onstart = () => { listening = true; vState(); };
-  r.onend = () => { listening = false; vState(); if (voiceOpen && micOn) { clearTimeout(restartT); restartT = setTimeout(recStart, 240); } };
-  r.onerror = e => {
-    if (e.error === "not-allowed" || e.error === "service-not-allowed") { micOn = false; toast("Micro refuse par Android"); }
-    else if (e.error === "network") toast("Reconnaissance vocale indisponible hors ligne");
-    vState();
-  };
-  r.onresult = e => {
-    let interim = "", finals = "";
-    for (let i = e.resultIndex; i < e.results.length; i++) {
-      const res = e.results[i], tx = res[0].transcript;
-      if (res.isFinal) finals += tx + " "; else interim += tx;
-    }
-    pulse(Math.min(1, .25 + (interim.length + finals.length) / 46));
-    if (!meterRun) meter();
-    if (speaking) {
-      const probe = (finals || interim).trim();
-      const far = performance.now() - lastSpeakStart > 650;
-      if (probe && far && probe.split(/\s+/).length >= 2 && !isEcho(probe)) { stopSpeak(); buzz(18); }
-      else if (!finals || isEcho(finals)) { $("#vtrans").textContent = ""; return; }
-    }
-    $("#vtrans").textContent = (finalBuf + " " + finals + " " + interim).trim();
-    if (finals.trim()) { finalBuf = (finalBuf + " " + finals).trim(); clearTimeout(commitT); commitT = setTimeout(commit, 850); }
-  };
-  return r;
-}
-function voiceOpenSet(on) {
+
+/* --- session vocale --- */
+let voiceOpen = false;
+async function voiceOpenSet(on) {
+  if (on === voiceOpen) return;
   voiceOpen = on;
   $("#voice").classList.toggle("on", on);
+  $("#voiceBtn").classList.toggle("on", on);
   if (on) {
-    audioInit();
-    const u = players[0]; if (!u.src) { u.src = SILENT; u.play().then(() => u.pause()).catch(() => {}); }
-    micOn = !!SR; if (!SR) toast("Reconnaissance vocale absente de ce navigateur");
-    if (!rec) rec = buildRec();
-    finalBuf = ""; $("#vtrans").textContent = ""; recStart();
+    holoBig.resize(); holoBig.start();
     $("#vmodel").textContent = model || "";
-  } else { recStop(); stopSpeak(); clearTimeout(commitT); }
-  vState();
+    VS.trans(""); VS.err(""); VS.met(""); mic.muted = false;
+    await wireOut();
+    const u = players[0]; if (!u.src) { u.src = SILENT; u.play().then(() => u.pause()).catch(() => {}); }
+    VS.set("listening");
+    const ok = await micStart();
+    if (!ok) VS.set("idle");
+  } else {
+    micStop(); stopSpeak(); pending = null;
+    holoBig.stop(); VS.set("idle"); VS.lvl(0);
+  }
 }
 const SILENT = (() => {
   const n = 1600, b = new ArrayBuffer(44 + n), v = new DataView(b);
@@ -936,11 +1092,7 @@ function grpOf(ts) {
 function renderDrawer() {
   const L = $("#dlist"); L.innerHTML = "";
   const pj = el("div");
-  const head = el("div", "grp", "Projets");
-  const add = el("button", "pj");
-  add.innerHTML = ICON.folder + "<span>Nouveau projet</span>";
-  add.onclick = async () => { const n = await ask({ title: "Nouveau projet", input: "", ph: "Nom du projet", ok: "Creer" }); if (n) { S.projects.push({ id: uid(), name: n.slice(0, 48) }); save(true); renderDrawer(); } };
-  pj.append(head);
+  pj.appendChild(el("div", "grp", "Projets"));
   const all = el("button", "pj" + (S.project ? "" : " cur"));
   all.innerHTML = ICON.folder + "<span>Toutes les discussions</span><em>" + S.conversations.length + "</em>";
   all.onclick = () => { S.project = null; save(true); renderDrawer(); };
@@ -954,13 +1106,16 @@ function renderDrawer() {
     b.oncontextmenu = e => { e.preventDefault(); projMenu(p); };
     pj.appendChild(b);
   }
+  const add = el("button", "pj");
+  add.innerHTML = ICON.folder + "<span>Nouveau projet</span>";
+  add.onclick = async () => { const n = await ask({ title: "Nouveau projet", input: "", ph: "Nom du projet", ok: "Creer" }); if (n) { S.projects.push({ id: uid(), name: n.slice(0, 48) }); save(true); renderDrawer(); } };
   pj.appendChild(add);
   L.appendChild(pj);
   const q = norm(query);
   let list = S.conversations.filter(c => (!S.project || c.project === S.project) && (c.msgs.length || c.id === S.active));
   if (q) list = list.filter(c => norm(titleOf(c)).includes(q) || c.msgs.some(m => norm(m.content).includes(q)));
   list = list.sort((a, b) => b.up - a.up);
-  if (!list.length) { const e2 = el("div", "grp", q ? "Aucun resultat" : "Aucune discussion"); L.appendChild(e2); return; }
+  if (!list.length) { L.appendChild(el("div", "grp", q ? "Aucun resultat" : "Aucune discussion")); return; }
   let cur = "";
   for (const c of list) {
     const g = grpOf(c.up);
@@ -976,7 +1131,7 @@ function renderDrawer() {
 function convMenu(c) {
   sheet(titleOf(c).slice(0, 48), [
     { icon: ICON.pen, label: "Renommer", run: async () => { const n = await ask({ title: "Renommer", input: titleOf(c), ok: "Renommer" }); if (n) { c.title = n.slice(0, 80); save(true); paint(); } } },
-    { icon: ICON.folder, label: "Deplacer vers un projet", sub: S.projects.length ? undefined : "Cree d'abord un projet", run: () => moveMenu(c) },
+    { icon: ICON.folder, label: "Deplacer vers un projet", run: () => moveMenu(c) },
     { icon: ICON.copy, label: "Copier la discussion", run: () => copy(c.msgs.map(m => (m.role === "user" ? "Sigma : " : "NYX : ") + m.content).join("\n\n")) },
     { icon: ICON.trash, label: "Supprimer", run: async () => {
         if (!await ask({ title: "Supprimer cette discussion ?", text: "Suppression definitive sur ce telephone.", ok: "Supprimer" })) return;
@@ -1009,11 +1164,14 @@ function settings() {
             seg([["vivienne", "Vivienne"], ["denise", "Denise"]], S.settings.voice, "segVoice") +
             '<div style="padding:12px 12px 2px;font-size:12px;color:#6a6a6a">Debit de parole</div>' +
             seg([["-8%", "Posee"], ["+4%", "Naturelle"], ["+16%", "Vive"]], S.settings.rate, "segRate") +
+            '<div style="padding:12px 12px 2px;font-size:12px;color:#6a6a6a">Fin de phrase detectee apres</div>' +
+            seg([[600, "0,6 s"], [900, "0,9 s"], [1300, "1,3 s"]], S.settings.silence, "segSil") +
             '<div style="padding:12px 12px 2px;font-size:12px;color:#6a6a6a">Affichage des reponses</div>' +
             seg([["normal", "Progressif"], ["rapide", "Rapide"], ["instant", "Immediat"]], S.settings.reveal, "segRev") },
+    { label: "Reponses orales courtes", sub: "Deux ou trois phrases en mode vocal : moins d'attente", right: sw(S.settings.voiceShort), keep: true, run: b => tog(b, "voiceShort") },
+    { label: "Interrompre NYX a la voix", sub: "Le micro reste ouvert pendant sa reponse", right: sw(S.settings.bargeIn), keep: true, run: b => tog(b, "bargeIn") },
     { label: "Lire les reponses a voix haute", sub: "Hors mode vocal aussi", right: sw(S.settings.autoSpeak), keep: true, run: b => tog(b, "autoSpeak") },
-    { label: "Micro ouvert pendant la reponse", sub: "Permet de couper la parole a NYX", right: sw(S.settings.openMic), keep: true, run: b => tog(b, "openMic") },
-    { label: "Animations de l'avatar", right: sw(S.settings.anim), keep: true, run: b => { tog(b, "anim"); document.body.classList.toggle("noanim", !S.settings.anim); } },
+    { label: "Animations de l'hologramme", right: sw(S.settings.anim), keep: true, run: b => { tog(b, "anim"); applyAnim(); } },
     { label: "Retour haptique", right: sw(S.settings.haptic), keep: true, run: b => tog(b, "haptic") },
     { icon: ICON.trash, label: "Effacer les donnees locales", sub: "Discussions, projets et reglages de ce telephone", run: async () => {
         if (!await ask({ title: "Tout effacer ?", text: "Les discussions de ce telephone seront supprimees. Le moteur NYX et sa memoire ne sont pas touches.", ok: "Effacer" })) return;
@@ -1021,19 +1179,75 @@ function settings() {
         location.reload();
       } },
     { html: '<div style="padding:10px 12px 0;font-size:11.5px;color:#5f5f5f;line-height:1.5">NYX Mobile ' + BUILD +
-            ' — interface locale. Les discussions restent sur ce telephone. Le texte envoye a la synthese vocale passe par le service de voix configure sur la passerelle.</div>' }
+            ' — les discussions restent sur ce telephone. La transcription vocale est faite en local sur le PC de Sigma ; seul le texte lu a voix haute passe par le service de voix configure sur la passerelle.</div>' }
   ]);
-  function tog(btn, k) {
-    S.settings[k] = !S.settings[k]; save(true);
-    btn.querySelector(".sw").classList.toggle("on", S.settings[k]);
-    if (k === "openMic" && !S.settings[k] && speaking) recStop();
-    if (k === "openMic" && S.settings[k] && voiceOpen) recStart();
-  }
-  const bind = (id, key, after) => { const n = d.querySelector("#" + id); if (!n) return;
+  function tog(btn, k) { S.settings[k] = !S.settings[k]; save(true); btn.querySelector(".sw").classList.toggle("on", S.settings[k]); }
+  const bind = (id, key, num) => { const n = d.querySelector("#" + id); if (!n) return;
     n.onclick = e => { const b = e.target.closest("button[data-v]"); if (!b) return;
-      S.settings[key] = b.dataset.v; save(true);
-      n.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); after && after(); }; };
-  bind("segVoice", "voice"); bind("segRate", "rate"); bind("segRev", "reveal");
+      S.settings[key] = num ? +b.dataset.v : b.dataset.v; save(true);
+      n.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); }; };
+  bind("segVoice", "voice"); bind("segRate", "rate"); bind("segRev", "reveal"); bind("segSil", "silence", true);
+}
+function applyAnim() {
+  document.body.classList.toggle("noanim", !S.settings.anim);
+  if (S.settings.anim) { holoMini.start(); if (voiceOpen) holoBig.start(); if (holoHome) holoHome.start(); }
+  else { holoMini.stop(); holoBig.stop(); holoHome && holoHome.stop(); holoMini.draw(0); holoBig.draw(0); holoHome && holoHome.draw(0); }
+}
+
+/* ======================= TEST DE LA CHAINE VOCALE ======================= */
+async function diagnostics() {
+  const lines = [];
+  const box = el("div", "diag");
+  const d = sheet("Test de la chaine vocale", [{ html: '<div class="diag" id="diagOut">Demarrage…</div>' }]);
+  const out = d.querySelector("#diagOut");
+  const log = (k, v) => { lines.push(k.padEnd(22, " ") + " " + v); out.textContent = lines.join("\n"); };
+  log("contexte securise", window.isSecureContext ? "oui" : "NON (micro impossible)");
+  log("AudioWorklet", (window.AudioWorkletNode ? "oui" : "non (repli ScriptProcessor)"));
+  log("getUserMedia", (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? "oui" : "NON");
+  const hadVoice = voiceOpen;
+  try {
+    const t0 = now();
+    const ok = await micStart();
+    if (!ok) { log("micro", "REFUSE ou indisponible"); out.textContent = lines.join("\n"); return; }
+    log("micro", "ouvert en " + Math.round(now() - t0) + " ms, " + (mic.sr / 1000) + " kHz");
+    const grab = [];
+    let peak = 0;
+    const prev = mic.node.port ? mic.node.port.onmessage : null;
+    await new Promise(res => {
+      const t1 = now();
+      const h = e => { if (e.data.pcm) grab.push(e.data.pcm); peak = Math.max(peak, e.data.rms || 0); if (now() - t1 > 2200) res(); };
+      if (mic.node.port) mic.node.port.onmessage = h; else res();
+      setTimeout(res, 2600);
+    });
+    if (mic.node.port) mic.node.port.onmessage = prev;
+    const len = grab.reduce((n, p) => n + p.length, 0);
+    const buf = new Int16Array(len); let o = 0; for (const p of grab) { buf.set(p, o); o += p.length; }
+    log("capture 2,2 s", len + " echantillons, niveau crete " + peak.toFixed(3) + (peak < .004 ? "  (silence : parle pendant le test)" : ""));
+    if (len > 8000) {
+      const t2 = now();
+      try { const r = await sttLocal(buf, len / 16000); log("transcription", r.ms + " ms (" + r.engine + ", serveur " + r.server + " ms) -> " + (r.text || "(vide)")); }
+      catch (e) { log("transcription", "ECHEC : " + e.message); }
+    } else log("transcription", "pas assez d'audio capture");
+  } catch (e) { log("micro", "ERREUR " + e.message); }
+  if (!hadVoice) micStop();
+  try { const t3 = now(); const w = await api("/api/whoami"); log("passerelle", w.version + " en " + Math.round(now() - t3) + " ms"); }
+  catch (e) { log("passerelle", "ECHEC : " + e.message); }
+  try {
+    const t4 = now();
+    const r = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "Test de la voix de NYX.", voice: S.settings.voice, rate: S.settings.rate }) });
+    const b = await r.blob();
+    log("synthese vocale", r.status + ", " + b.size + " octets en " + Math.round(now() - t4) + " ms");
+    if (r.ok && b.size) { const u = URL.createObjectURL(b); await wireOut(); players[0].src = u; players[0].play().catch(() => {}); }
+  } catch (e) { log("synthese vocale", "ECHEC : " + e.message); }
+  if (VLOG.length) {
+    log("", "");
+    log("derniers echanges", VLOG.length + " enregistres");
+    for (const r of VLOG.slice(-5)) log("  " + r.sec + " s parlees", "stt " + r.stt + " ms, reponse " + r.chat + " ms, voix " + (r.tts != null ? r.tts + " ms" : "-"));
+  }
+  const btn = el("button", "item"); btn.innerHTML = '<div class="txt"><span>Copier ce rapport</span></div>';
+  btn.onclick = () => copy(lines.join("\n"));
+  out.parentNode.appendChild(btn);
 }
 
 /* ======================= PIECES JOINTES ET OUTILS ======================= */
@@ -1087,25 +1301,40 @@ function grow() {
   if (!busy) sendBtn.disabled = !(input.value.trim() || atts.length);
 }
 input.addEventListener("input", grow);
-input.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer:fine)").matches) { e.preventDefault(); sendBtn.click(); }
-});
+input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && matchMedia("(pointer:fine)").matches) { e.preventDefault(); sendBtn.click(); } });
 sendBtn.onclick = () => {
   if (busy) { if (curReq) curReq.abort(); stopSpeak(); revealTok++; setBusy(false); return; }
   submit();
 };
-$("#micBtn").onclick = () => {
-  if (!SR) return toast("Dictee absente de ce navigateur");
-  if (!recDict) {
-    recDict = new SR(); recDict.lang = "fr-FR"; recDict.interimResults = true; recDict.continuous = false;
-    let base = "";
-    recDict.onstart = () => { base = input.value ? input.value + " " : ""; $("#micBtn").style.color = "#fff"; };
-    recDict.onend = () => { $("#micBtn").style.color = ""; grow(); };
-    recDict.onerror = () => { $("#micBtn").style.color = ""; };
-    recDict.onresult = e => { let t = ""; for (const r of e.results) t += r[0].transcript; input.value = base + t; grow(); };
-  }
+/* dictee ponctuelle depuis le composeur : meme chaine locale, une seule phrase */
+let dictating = false;
+$("#micBtn").onclick = async () => {
+  if (dictating) { dictating = false; $("#micBtn").classList.remove("rec"); micStop(); return; }
   stopSpeak();
-  try { recDict.start(); } catch (e) { try { recDict.stop(); } catch (e2) {} }
+  if (!await micStart()) { toast("Micro indisponible"); return; }
+  dictating = true; $("#micBtn").classList.add("rec"); toast("Parle, je transcris");
+  const grab = []; let silence = 0, started = 0, t0 = now();
+  const prev = mic.node.port ? mic.node.port.onmessage : null;
+  const finish = async () => {
+    if (!dictating) return;
+    dictating = false; $("#micBtn").classList.remove("rec");
+    if (mic.node && mic.node.port) mic.node.port.onmessage = prev;
+    micStop();
+    const len = grab.reduce((n, p) => n + p.length, 0);
+    if (len < 6000) return toast("Rien entendu");
+    const buf = new Int16Array(len); let o = 0; for (const p of grab) { buf.set(p, o); o += p.length; }
+    try { const r = await sttLocal(buf, len / 16000); if (r.text) { input.value = (input.value ? input.value + " " : "") + r.text; grow(); } else toast("Rien compris"); }
+    catch (e) { toast("Transcription indisponible"); }
+  };
+  const h = e => {
+    if (!dictating) return;
+    if (e.data.pcm) grab.push(e.data.pcm);
+    const r = e.data.rms || 0;
+    if (r > .02) { started = 1; silence = now(); }
+    if (started && now() - silence > S.settings.silence) finish();
+    if (now() - t0 > 20000) finish();
+  };
+  if (mic.node && mic.node.port) mic.node.port.onmessage = h;
 };
 $("#burger").onclick = () => drawer(true);
 $("#closeDrawer").onclick = () => drawer(false);
@@ -1113,39 +1342,57 @@ $("#scrim").onclick = () => drawer(false);
 $("#newBtn").onclick = () => { stopSpeak(); newConv(); };
 $("#newConv").onclick = () => { stopSpeak(); newConv(); };
 $("#settingsBtn").onclick = () => { drawer(false); settings(); };
+$("#diagBtn").onclick = () => { drawer(false); diagnostics(); };
 $("#q").oninput = e => { query = e.target.value; renderDrawer(); };
 $("#voiceBtn").onclick = () => voiceOpenSet(!voiceOpen);
 $("#vclose").onclick = () => voiceOpenSet(false);
 $("#vkeyb").onclick = () => { voiceOpenSet(false); input.focus({ preventScroll: true }); };
-$("#vstop").onclick = () => { if (speaking) { stopSpeak(); } else if (busy) { if (curReq) curReq.abort(); } else { finalBuf = ""; $("#vtrans").textContent = ""; } buzz(); };
-$("#vmic").onclick = () => { micOn = !micOn; if (micOn) recStart(); else recStop(); buzz(); vState(); };
-$("#avBig").onclick = () => { if (speaking) { stopSpeak(); buzz(); } };
+$("#vstop").onclick = () => {
+  if (speaking) stopSpeak();
+  else if (busy) { if (curReq) curReq.abort(); }
+  else { micReset(); VS.trans(""); }
+  pending = null; buzz();
+  if (voiceOpen) VS.set("listening");
+};
+$("#vmic").onclick = () => {
+  mic.muted = !mic.muted;
+  $("#vmic").classList.toggle("off", mic.muted);
+  $("#vmicLab").textContent = mic.muted ? "Coupe" : "Micro";
+  if (mic.muted) micReset();
+  VS.set(VS.state); buzz();
+};
+$("#holoBig").onclick = () => { if (speaking) { stopSpeak(); buzz(); VS.set("listening"); } };
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (voiceOpen) voiceOpenSet(false); else drawer(false); } });
-document.addEventListener("visibilitychange", () => { if (document.hidden && voiceOpen) recStop(); else if (!document.hidden && voiceOpen && micOn) recStart(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { holoMini.stop(); holoBig.stop(); holoHome && holoHome.stop(); }
+  else if (S.settings.anim) { holoMini.start(); if (voiceOpen) holoBig.start(); holoHome && holoHome.start(); }
+});
 
 /* ======================= DEMARRAGE ======================= */
 let model = "";
-document.body.classList.toggle("noanim", !S.settings.anim);
+applyAnim();
 if (!S.conversations.length || !conv()) { if (S.conversations.length) S.active = S.conversations[S.conversations.length - 1].id; else newConv(true); }
 paint();
-setMouth(0); setLevel(0);
 api("/api/whoami").then(d => {
   model = d.model || "";
   $("#status").innerHTML = '<i class="dot on"></i>' + esc(d.model || d.login);
   $("#ident").textContent = d.login || "";
-  $("#hint").textContent = "";
+  $("#hint").textContent = d.stt === false ? "Transcription locale indisponible : le service NYX-STT ne repond pas." : "";
   if (d.version && d.version !== BUILD) { $("#hint").textContent = "Nouvelle version disponible : rechargement…"; setTimeout(() => location.reload(true), 600); }
 }).catch(e => {
   $("#status").innerHTML = '<i class="dot off"></i>' + esc(String(e.message).slice(0, 40));
   $("#hint").textContent = "Passerelle NYX injoignable. Verifie Tailscale.";
 });
 if ("serviceWorker" in navigator) {
-  let had = !!navigator.serviceWorker.controller;
+  const had = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register("/sw.js").then(r => { r.update().catch(() => {}); setInterval(() => r.update().catch(() => {}), 9e5); }).catch(() => {});
   let reloaded = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
 }
-window.NYX = { S, save, submit, speakFull, stopSpeak, splitSpeech, md, isEcho, splitTest: splitSpeech, voiceOpenSet, BUILD, setMouth, setLevel, newConv, paint, renderDrawer, titleOf, get atts() { return atts; }, get busy() { return busy; }, get speaking() { return speaking; } };
+window.NYX = { S, save, submit, speakFull, stopSpeak, splitSpeech, md, isEcho, voiceOpenSet, BUILD,
+  newConv, paint, renderDrawer, titleOf, diagnostics, VLOG, VS, holoBig, holoMini, micStart, micStop,
+  get mic() { return mic; }, get vad() { return VAD; }, get atts() { return atts; },
+  get busy() { return busy; }, get speaking() { return speaking; }, get voiceOpen() { return voiceOpen; } };
 })();
 </script>
 </body>

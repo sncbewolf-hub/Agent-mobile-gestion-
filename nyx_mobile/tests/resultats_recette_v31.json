@@ -1,0 +1,246 @@
+{
+  "at": "2026-12-01T09:45:58.646Z",
+  "pass": 33,
+  "total": 33,
+  "results": [
+    {
+      "name": "1. coquille V3.1 chargee sans erreur JS",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "2. aucun avatar humain dans la coquille",
+      "pass": true,
+      "info": "ni visage, ni paupiere, ni bouche, ni silhouette"
+    },
+    {
+      "name": "3. hologramme present en entete, en accueil et en mode vocal",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "4. hologramme reellement anime",
+      "pass": true,
+      "info": "deux images consecutives differentes"
+    },
+    {
+      "name": "5. accueil strictement monochrome",
+      "pass": true,
+      "info": "1507920 pixels, ecart max 0"
+    },
+    {
+      "name": "6. panneau vocal ouvert et micro demande",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "7. micro reellement ouvert",
+      "pass": true,
+      "info": "frames=25 sr=44100"
+    },
+    {
+      "name": "8. flux PCM 16 kHz recu du micro",
+      "pass": true,
+      "info": "25 trames"
+    },
+    {
+      "name": "9. cinq echanges vocaux consecutifs sans intervention",
+      "pass": true,
+      "info": "5 echanges en 20 s"
+    },
+    {
+      "name": "10. une transcription par prise de parole, aucun double envoi",
+      "pass": true,
+      "info": "stt=5 chat=5"
+    },
+    {
+      "name": "11. audio envoye au bon format",
+      "pass": true,
+      "info": "tailles 72816, 76534, 76534, 76532, 77276 octets (PCM 16 bits)"
+    },
+    {
+      "name": "12. le tour vocal demande une reponse courte et prechauffe la voix",
+      "pass": true,
+      "info": "5 prechauffages demandes"
+    },
+    {
+      "name": "13. synthese vocale jouee a chaque reponse",
+      "pass": true,
+      "info": "5 segments synthetises"
+    },
+    {
+      "name": "14. reprise automatique de l'ecoute apres chaque reponse",
+      "pass": true,
+      "info": "etat courant : listening"
+    },
+    {
+      "name": "15. historique coherent",
+      "pass": true,
+      "info": "5 questions, 5 reponses"
+    },
+    {
+      "name": "16. mesures de latence remontees a la passerelle",
+      "pass": true,
+      "info": "5 mesures : stt 49 ms / reponse 801 ms | stt 51 ms / reponse 786 ms | stt 47 ms / reponse 763 ms"
+    },
+    {
+      "name": "17. latences mesurees de bout en bout",
+      "pass": true,
+      "info": "median transcription 49 ms, reponse 781 ms, premier son 18 ms, tour complet 832 ms"
+    },
+    {
+      "name": "18. panneau vocal monochrome",
+      "pass": true,
+      "info": "ecart max 0"
+    },
+    {
+      "name": "19. interruption a la voix pendant la reponse",
+      "pass": true,
+      "info": "la parole s'arrete des que Sigma reprend la parole"
+    },
+    {
+      "name": "20. bouton Interrompre operationnel",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "21. micro coupable depuis le panneau",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "22. fermeture propre : micro relache, plus aucun envoi",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "23. aucune capture residuelle apres fermeture",
+      "pass": true,
+      "info": "stt fige a 5"
+    },
+    {
+      "name": "24. reouverture fiable : la conversation vocale repart",
+      "pass": true,
+      "info": "nouvel echange apres reouverture"
+    },
+    {
+      "name": "25. conversation au clavier toujours operationnelle",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "26. menu lateral, historique et projets conserves",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "27. recherche dans l'historique",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "28. renommage conserve",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "29. catalogue d'outils conserve",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "30. raccourci Pixel preserve et plein ecran",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "31. cache PWA sur la nouvelle version",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "32. aucune couleur dans les sources",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "33. aucune erreur JS sur toute la recette",
+      "pass": true,
+      "info": ""
+    }
+  ],
+  "calls": {
+    "stt": 6,
+    "chat": 7,
+    "tts": 8,
+    "voicelog": 6
+  },
+  "vlog": [
+    {
+      "at": "2026-12-01T09:45:26.992Z",
+      "sec": 2.28,
+      "stt": 49,
+      "sttServer": 40,
+      "chat": 801,
+      "tts": 26,
+      "total": 850,
+      "chars": 65,
+      "ok": true
+    },
+    {
+      "at": "2026-12-01T09:45:31.422Z",
+      "sec": 2.39,
+      "stt": 51,
+      "sttServer": 40,
+      "chat": 786,
+      "tts": 18,
+      "total": 838,
+      "chars": 52,
+      "ok": true
+    },
+    {
+      "at": "2026-12-01T09:45:35.772Z",
+      "sec": 2.39,
+      "stt": 47,
+      "sttServer": 40,
+      "chat": 763,
+      "tts": 9,
+      "total": 810,
+      "chars": 59,
+      "ok": true
+    },
+    {
+      "at": "2026-12-01T09:45:40.218Z",
+      "sec": 2.39,
+      "stt": 50,
+      "sttServer": 40,
+      "chat": 781,
+      "tts": 24,
+      "total": 832,
+      "chars": 57,
+      "ok": true
+    },
+    {
+      "at": "2026-12-01T09:45:44.617Z",
+      "sec": 2.41,
+      "stt": 47,
+      "sttServer": 40,
+      "chat": 778,
+      "tts": 18,
+      "total": 825,
+      "chars": 31,
+      "ok": true
+    },
+    {
+      "at": "2026-12-01T09:45:54.652Z",
+      "sec": 2.3,
+      "stt": 51,
+      "sttServer": 40,
+      "chat": 782,
+      "tts": 14,
+      "total": 834,
+      "chars": 76,
+      "ok": true
+    }
+  ]
+}
