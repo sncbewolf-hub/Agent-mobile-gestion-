@@ -1,0 +1,201 @@
+{
+  "at": "2026-12-01T06:07:20.738Z",
+  "pass": 38,
+  "total": 38,
+  "results": [
+    {
+      "name": "1. coquille chargee sans erreur JS",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "2. identite et modele affiches",
+      "pass": true,
+      "info": "Nyx-Qwen3.6-35B-A3B-Q5"
+    },
+    {
+      "name": "3. avatar present en entete, en accueil et dans l'overlay vocal",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "4. pas de debordement horizontal",
+      "pass": true,
+      "info": "412px / 412px"
+    },
+    {
+      "name": "5. accueil strictement monochrome",
+      "pass": true,
+      "info": "1507920 pixels, ecart max 0"
+    },
+    {
+      "name": "6. affichage progressif de la reponse",
+      "pass": true,
+      "info": "20 paliers de longueur croissante observes"
+    },
+    {
+      "name": "7. markdown final rendu (liste + bloc de code)",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "8. boutons copie / regeneration / lecture / retours",
+      "pass": true,
+      "info": "5 actions"
+    },
+    {
+      "name": "9. latence affichee",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "10. copie dans le presse-papiers",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "11. retour positif transmis a la passerelle",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "12. regeneration relance un tour",
+      "pass": true,
+      "info": "appels /api/chat = 2"
+    },
+    {
+      "name": "13. menu lateral ouvert avec la discussion en cours",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "14. recherche dans l'historique",
+      "pass": true,
+      "info": "0 resultat pour un terme absent, 1 pour « sante »"
+    },
+    {
+      "name": "15. renommage d'une discussion",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "16. creation d'un projet",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "17. discussion rattachee au projet",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "18. menu lateral monochrome",
+      "pass": true,
+      "info": "ecart max 0"
+    },
+    {
+      "name": "19. piece jointe texte acceptee",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "20. catalogue d'outils de l'agent accessible",
+      "pass": true,
+      "info": "28 outils listes"
+    },
+    {
+      "name": "21. un outil pre-remplit la demande",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "22. overlay vocal plein ecran ouvert",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "23. etat vocal explicite",
+      "pass": true,
+      "info": "Prete"
+    },
+    {
+      "name": "24. voix decoupee en phrases, premier son demande tot",
+      "pass": true,
+      "info": "3 segments, premier de 71 caracteres, lecture demarree en 7 ms"
+    },
+    {
+      "name": "25. avatar anime pendant la parole",
+      "pass": true,
+      "info": "amplitude max 1.000, 3 valeurs distinctes, parole active sur 24/24 releves"
+    },
+    {
+      "name": "26. overlay vocal monochrome",
+      "pass": true,
+      "info": "ecart max 0"
+    },
+    {
+      "name": "27. interruption immediate de la parole",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "28. garde anti-echo : la voix de NYX n'est pas prise pour une question",
+      "pass": true,
+      "info": "{\"echoDeSaPropreVoix\":true,\"paroleDeSigma\":false,\"tropCourt\":true}"
+    },
+    {
+      "name": "29. decoupage borne pour la synthese",
+      "pass": true,
+      "info": "4 segments, max 260 caracteres"
+    },
+    {
+      "name": "30. suppression d'une discussion",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "31. historique conserve apres rechargement",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "32. service worker enregistre et actif",
+      "pass": true,
+      "info": "{\"has\":true,\"scope\":\"http://127.0.0.1:18799/\",\"active\":true}"
+    },
+    {
+      "name": "33. manifeste plein ecran sans barre de navigation",
+      "pass": true,
+      "info": "standalone / #000000"
+    },
+    {
+      "name": "34. raccourci preserve (nom, start_url et scope inchanges)",
+      "pass": true,
+      "info": "NYX — BEWOLF //"
+    },
+    {
+      "name": "35. cache PWA versionne et prise de main immediate",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "36. aucune couleur dans les sources de l'interface",
+      "pass": true,
+      "info": ""
+    },
+    {
+      "name": "37. boucle d'animation fluide (sous 20 ms median)",
+      "pass": true,
+      "info": "median 16.7 ms, p95 16.8 ms"
+    },
+    {
+      "name": "38. aucune erreur JS sur l'ensemble de la recette",
+      "pass": true,
+      "info": ""
+    }
+  ],
+  "calls": {
+    "chat": 3,
+    "tts": 11
+  }
+}

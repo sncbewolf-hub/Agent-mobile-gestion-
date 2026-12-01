@@ -1,0 +1,33 @@
+{
+  "note": "Catalogue lisible des outils reellement raccordes au pont NYX (nyx_bewolf_provider BASE/RUNTIME/LAB). Sert uniquement a composer une demande depuis le telephone : aucun outil n'est appele par ce fichier.",
+  "tools": [
+    {"name": "system_status", "desc": "Etat general de la machine qui heberge NYX.", "prompt": "Utilise system_status et resume l'etat de la machine."},
+    {"name": "windows_health", "desc": "Sante Windows : services, mises a jour, journaux.", "prompt": "Utilise windows_health et liste les points d'attention."},
+    {"name": "windows_local_status", "desc": "Inventaire local Windows (version, materiel, disques).", "prompt": "Utilise windows_local_status et donne l'inventaire."},
+    {"name": "ntp_health", "desc": "Synchronisation horaire et source de temps.", "prompt": "Utilise ntp_health et dis si l'horloge est fiable."},
+    {"name": "service_health", "desc": "Etat d'un service Windows precis.", "prompt": "Utilise service_health pour le service "},
+    {"name": "app_health", "desc": "Sante d'une application suivie.", "prompt": "Utilise app_health pour l'application "},
+    {"name": "metier_apps", "desc": "Liste des applications metier connues.", "prompt": "Utilise metier_apps et liste les applications metier connues."},
+    {"name": "metier_app_status", "desc": "Etat d'une application metier (AppVision, Milestone...).", "prompt": "Utilise metier_app_status pour "},
+    {"name": "metier_app_resolve", "desc": "Retrouve une application metier a partir d'un nom approximatif.", "prompt": "Utilise metier_app_resolve pour identifier "},
+    {"name": "lab_system_resources", "desc": "CPU, memoire et disques du lab.", "prompt": "Utilise lab_system_resources et donne les ressources disponibles."},
+    {"name": "lab_processes_top", "desc": "Processus les plus consommateurs.", "prompt": "Utilise lab_processes_top et montre les processus les plus lourds."},
+    {"name": "lab_services", "desc": "Services du lab et leur etat.", "prompt": "Utilise lab_services et signale les services arretes."},
+    {"name": "lab_event_log", "desc": "Derniers evenements du journal Windows.", "prompt": "Utilise lab_event_log et donne les trois derniers evenements du journal System."},
+    {"name": "lab_connectivity", "desc": "Joignabilite d'une cible autorisee du lab.", "prompt": "Utilise lab_connectivity pour verifier "},
+    {"name": "lab_port_check", "desc": "Test d'un port TCP sur une cible autorisee.", "prompt": "Utilise lab_port_check sur le port "},
+    {"name": "lab_dns_resolve", "desc": "Resolution DNS d'un nom du lab.", "prompt": "Utilise lab_dns_resolve pour resoudre "},
+    {"name": "lab_net_config", "desc": "Configuration reseau constatee.", "prompt": "Utilise lab_net_config et donne la configuration reseau."},
+    {"name": "memory_search", "desc": "Recherche dans la memoire documentaire de NYX.", "prompt": "Utilise memory_search et cite la source pour "},
+    {"name": "memory_status", "desc": "Etat de la memoire documentaire.", "prompt": "Utilise memory_status et donne l'etat de la memoire documentaire."},
+    {"name": "skill_lookup", "desc": "Retrouve une procedure ou un skill enregistre.", "prompt": "Utilise skill_lookup pour retrouver la procedure "},
+    {"name": "tool_catalog_search", "desc": "Cherche un outil disponible par mot cle.", "prompt": "Utilise tool_catalog_search pour trouver un outil qui "},
+    {"name": "provider_status", "desc": "Etat du moteur et du fournisseur de modele.", "prompt": "Utilise provider_status et dis quel moteur repond."},
+    {"name": "strix_status", "desc": "Etat de l'environnement Strix.", "prompt": "Utilise strix_status et donne l'etat de Strix."},
+    {"name": "mission_metrics", "desc": "Mesures des missions recentes.", "prompt": "Utilise mission_metrics et resume les mesures recentes."},
+    {"name": "get_time", "desc": "Heure de reference du serveur.", "prompt": "Utilise get_time et donne l'heure de reference."},
+    {"name": "calculate", "desc": "Calcul exact.", "prompt": "Utilise calculate pour "},
+    {"name": "lab_write_probe", "desc": "Ecriture de test : confirmation obligatoire par le moteur.", "prompt": "Prepare lab_write_probe et attends ma confirmation explicite avant d'ecrire."},
+    {"name": "lab_write_probe_rollback", "desc": "Retour arriere de l'ecriture de test : confirmation obligatoire.", "prompt": "Prepare lab_write_probe_rollback et attends ma confirmation explicite."}
+  ]
+}
