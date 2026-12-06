@@ -11,8 +11,8 @@ import java.util.Map;
 public final class Persona {
 
     /** Valeurs par defaut d'un cerveau Qwen servi en local (Ollama, llama.cpp, vLLM, LM Studio). */
-    public static final String DEFAULT_ENDPOINT = "http://192.168.1.10:11434/v1/chat/completions";
-    public static final String DEFAULT_MODEL = "qwen2.5:7b-instruct";
+    public static final String DEFAULT_ENDPOINT = "http://192.168.1.5:11434/v1/chat/completions";
+    public static final String DEFAULT_MODEL = "qwen3:4b";
 
     public String name = "Nova";
     /** URI persistante de l'image d'avatar choisie par l'utilisateur ; vide = avatar par defaut. */

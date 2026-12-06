@@ -16,6 +16,8 @@ Desinstaller l'une ne touche pas l'autre.
 | Personnage | Nom, image, premiere phrase, caractere, ce qu'elle sait de toi, voix, cerveau, memoire |
 
 - **Un personnage unique**, pas de galerie : tout ce qui le definit tient dans l'ecran Personnage.
+- **Modeles « thinking »** : le raisonnement rendu entre `<think>` et `</think>` par qwen3 ou
+  gpt-oss est retire avant affichage et avant lecture a voix haute.
 - **Memoire** : la conversation est conservee sur le telephone ; le modele peut demander de
   retenir un fait durable en terminant sa reponse par une ligne `[MEMO] ...`. Ces faits sont
   reinjectes dans le prompt systeme a chaque tour, et la ligne `[MEMO]` n'est ni affichee ni lue.
@@ -29,7 +31,8 @@ L'application parle le protocole « chat completions » compatible OpenAI. Fonct
 
 | Cerveau | Adresse a saisir | Modele |
 |---|---|---|
-| Ollama sur le PC du lab | `http://<ip-du-pc>:11434/v1/chat/completions` | `qwen2.5:7b-instruct` |
+| Ollama sur DESKTOP-BEWOLF (valeurs par defaut) | `http://192.168.1.5:11434/v1/chat/completions` | `qwen3:4b` |
+| Le meme depuis l'exterieur, par Tailscale | `http://100.96.75.126:11434/v1/chat/completions` | `qwen3:4b` |
 | llama.cpp (`llama-server`) | `http://<ip>:8080/v1/chat/completions` | nom charge par le serveur |
 | LM Studio | `http://<ip>:1234/v1/chat/completions` | nom affiche par LM Studio |
 | DashScope (Alibaba, Qwen officiel) | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen-plus` + cle d'API |

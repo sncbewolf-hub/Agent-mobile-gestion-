@@ -159,6 +159,17 @@ public final class CompagnonTest {
         check("texte intact", "rien a retenir", Brain.spoken("rien a retenir"));
         check("reponse nulle", "", Brain.spoken(null));
         check("memo seul", "", Brain.spoken("[MEMO] un fait"));
+        check("raisonnement retire", "Bonsoir.",
+                Brain.spoken("<think>elle hesite</think>\nBonsoir."));
+        check("raisonnement multiligne", "Bonsoir.",
+                Brain.spoken("<think>\nligne 1\nligne 2\n</think>\nBonsoir."));
+        check("fermeture orpheline", "Bonsoir.", Brain.spoken("raisonnement</think>\nBonsoir."));
+        check("ouverture sans fin", "Bonsoir.", Brain.spoken("Bonsoir.\n<think>coupe"));
+        check("memo hors raisonnement", 1,
+                Brain.memos("<think>[MEMO] faux</think>\n[MEMO] vrai fait").size());
+        check("memo du raisonnement ignore", "vrai fait",
+                Brain.memos("<think>[MEMO] faux</think>\n[MEMO] vrai fait").get(0));
+        check("sans balise", "Bonsoir.", Brain.withoutThinking("Bonsoir."));
     }
 
     private static void check(String label, Object expected, Object actual) {

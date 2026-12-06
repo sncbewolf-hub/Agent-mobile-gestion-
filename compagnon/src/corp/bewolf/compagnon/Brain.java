@@ -137,7 +137,7 @@ public final class Brain {
         if (reply == null) {
             return memos;
         }
-        String[] lines = reply.split("\\r?\\n");
+        String[] lines = withoutThinking(reply).split("\\r?\\n");
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i].trim();
             int tag = line.indexOf(MEMO_TAG);
@@ -155,12 +155,33 @@ public final class Brain {
         return memos;
     }
 
-    /** La reponse telle qu'elle doit etre affichee et prononcee : sans les lignes de memorisation. */
+    /**
+     * Retire le raisonnement des modeles « thinking » (qwen3, gpt-oss...), qui le rendent
+     * parfois dans le contenu au lieu d'un champ separe. Un bloc non ferme est coupe jusqu'a
+     * la fin, et une fermeture orpheline fait tomber tout ce qui la precede.
+     */
+    public static String withoutThinking(String reply) {
+        if (reply == null) {
+            return "";
+        }
+        String text = reply.replaceAll("(?s)<think>.*?</think>", "");
+        int close = text.indexOf("</think>");
+        if (close >= 0) {
+            text = text.substring(close + "</think>".length());
+        }
+        int open = text.indexOf("<think>");
+        if (open >= 0) {
+            text = text.substring(0, open);
+        }
+        return text.trim();
+    }
+
+    /** La reponse telle qu'elle doit etre affichee et prononcee : sans raisonnement ni memos. */
     public static String spoken(String reply) {
         if (reply == null) {
             return "";
         }
-        String[] lines = reply.split("\\r?\\n");
+        String[] lines = withoutThinking(reply).split("\\r?\\n");
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < lines.length; i++) {
             if (lines[i].contains(MEMO_TAG)) {
