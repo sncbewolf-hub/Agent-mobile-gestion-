@@ -16,10 +16,17 @@ Desinstaller l'une ne touche pas l'autre.
 | Personnage | Nom, image, premiere phrase, caractere, ce qu'elle sait de toi, voix, cerveau, memoire |
 
 - **Un personnage unique**, pas de galerie : tout ce qui le definit tient dans l'ecran Personnage.
-- **Reflexion coupee par defaut** : mesure faite sur le lab, qwen3:4b avec 48 jetons rend
-  un contenu **vide**, tout etant parti en raisonnement. L'application envoie donc
-  `think: false` (compris par Ollama ; cocher la case de l'ecran Personnage pour un autre
-  serveur). Si malgre tout la reponse est vide, le raisonnement est affiche a defaut.
+- **Choisir un modele qui ne raisonne pas.** Mesures sur le lab, meme question, meme prompt :
+
+  | Modele | Delai | Resultat |
+  |---|---|---|
+  | `qwen3:4b` | 15,7 s | 512 jetons de raisonnement, **texte vide** |
+  | `qwen3:4b` + `think:false`, `/no_think`, `reasoning_effort`, `chat_template_kwargs` | 8 a 16 s | raisonnement quand meme, en anglais |
+  | `qwen2.5vl:3b` | **1,3 a 2,7 s** a chaud | reponse en francais, dans le personnage |
+
+  L'endpoint compatible OpenAI d'Ollama ignore `think`. La parade n'est pas un reglage :
+  c'est le choix du modele. D'ou le defaut `qwen2.5vl:3b`. Si une reponse arrive malgre
+  tout vide, le raisonnement est affiche plutot qu'une bulle vide.
 - **Modeles « thinking »** : le raisonnement rendu entre `<think>` et `</think>` par qwen3 ou
   gpt-oss est retire avant affichage et avant lecture a voix haute.
 - **Memoire** : la conversation est conservee sur le telephone ; le modele peut demander de
@@ -35,8 +42,8 @@ L'application parle le protocole « chat completions » compatible OpenAI. Fonct
 
 | Cerveau | Adresse a saisir | Modele |
 |---|---|---|
-| Ollama sur DESKTOP-BEWOLF (valeurs par defaut) | `http://192.168.1.5:11434/v1/chat/completions` | `qwen3:4b` |
-| Le meme depuis l'exterieur, par Tailscale | `http://100.96.75.126:11434/v1/chat/completions` | `qwen3:4b` |
+| Ollama sur DESKTOP-BEWOLF (valeurs par defaut) | `http://192.168.1.5:11434/v1/chat/completions` | `qwen2.5vl:3b` |
+| Le meme depuis l'exterieur, par Tailscale | `http://100.96.75.126:11434/v1/chat/completions` | `qwen2.5vl:3b` |
 | llama.cpp (`llama-server`) | `http://<ip>:8080/v1/chat/completions` | nom charge par le serveur |
 | LM Studio | `http://<ip>:1234/v1/chat/completions` | nom affiche par LM Studio |
 | DashScope (Alibaba, Qwen officiel) | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen-plus` + cle d'API |

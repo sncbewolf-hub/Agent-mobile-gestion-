@@ -81,8 +81,10 @@ public final class Brain {
         body.append(",\"max_tokens\":").append(p.maxTokens);
         body.append(",\"stream\":false");
         if (!p.thinking) {
-            // Ollama coupe ainsi le raisonnement des modeles qui en font ; sans cela,
-            // qwen3 ou gpt-oss consomment les jetons en reflexion et rendent un texte vide.
+            // Mesure sur le lab : ce champ est ignore par l'endpoint compatible OpenAI
+            // d'Ollama, et qwen3 continue de reflechir. Il est conserve parce qu'il est
+            // compris ailleurs (API native, vLLM) et sans effet la ou il ne l'est pas ;
+            // la vraie parade est de choisir un modele qui ne raisonne pas.
             body.append(",\"think\":false");
         }
         body.append(",\"messages\":[");

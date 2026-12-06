@@ -12,7 +12,7 @@ public final class Persona {
 
     /** Valeurs par defaut d'un cerveau Qwen servi en local (Ollama, llama.cpp, vLLM, LM Studio). */
     public static final String DEFAULT_ENDPOINT = "http://192.168.1.5:11434/v1/chat/completions";
-    public static final String DEFAULT_MODEL = "qwen3:4b";
+    public static final String DEFAULT_MODEL = "qwen2.5vl:3b";
 
     public String name = "Nova";
     /** URI persistante de l'image d'avatar choisie par l'utilisateur ; vide = avatar par defaut. */
@@ -40,7 +40,7 @@ public final class Persona {
     /** Vide pour un serveur local ; renseignee pour DashScope, OpenRouter ou une passerelle. */
     public String apiKey = "";
     public float temperature = 0.8f;
-    public int maxTokens = 512;
+    public int maxTokens = 256;
     /** Nombre de messages d'historique renvoyes au modele a chaque tour. */
     public int historyTurns = 16;
     /** Le modele peut ecrire [MEMO] ... pour retenir un fait durable. */
