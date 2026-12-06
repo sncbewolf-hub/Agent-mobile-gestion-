@@ -17,3 +17,8 @@ javac -encoding UTF-8 -d build/test \
 java -cp build/test CompagnonTest
 javac -nowarn -encoding UTF-8 -d build/stubcheck $(find tests/stubs -name '*.java') src/corp/bewolf/compagnon/*.java
 echo "compilation contre les stubs Android : ok"
+rm -rf build/reseau
+mkdir -p build/reseau
+javac -nowarn -encoding UTF-8 -d build/reseau $(find tests/stubs -name '*.java') \
+  src/corp/bewolf/compagnon/*.java tests/BasculeTest.java
+java -cp build/reseau BasculeTest

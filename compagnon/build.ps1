@@ -25,6 +25,15 @@ CheckExit
 & "$jdk\java.exe" -cp "$root\build\test" CompagnonTest
 CheckExit
 
+Write-Output '--- 1bis/8 tests reseau : bascule d adresse contre de vrais serveurs HTTP ---'
+New-Item -ItemType Directory -Force "$root\build\reseau" | Out-Null
+$stubs = (Get-ChildItem -Recurse "$root\tests\stubs\*.java").FullName
+$appli = (Get-ChildItem "$root\src\corp\bewolf\compagnon\*.java").FullName
+& "$jdk\javac.exe" -nowarn -encoding UTF-8 -d "$root\build\reseau" ($stubs + $appli + @("$root\tests\BasculeTest.java"))
+CheckExit
+& "$jdk\java.exe" -cp "$root\build\reseau" BasculeTest
+CheckExit
+
 Write-Output '--- 2/8 ressources et R.java ---'
 # Les ressources sont compilees depuis une copie, pour pouvoir y poser l'icone du
 # personnage sans modifier le depot. Si icone.png existe a cote de ce script, il devient
