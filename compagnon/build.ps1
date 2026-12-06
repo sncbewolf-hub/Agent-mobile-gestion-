@@ -33,10 +33,9 @@ $res="$root\build\res"
 Copy-Item -Recurse -Force "$root\res" $res
 $icone=Join-Path $root 'icone.png'
 if(Test-Path $icone){
+  # Remplace le dessin fourni par une image personnelle, en gardant l'icone adaptative.
   Write-Output "    icone personnalisee : $icone"
-  Remove-Item -Recurse -Force "$res\mipmap-anydpi-v26"
-  New-Item -ItemType Directory -Force "$res\mipmap-xxxhdpi" | Out-Null
-  Copy-Item $icone "$res\mipmap-xxxhdpi\ic_launcher.png" -Force
+  Copy-Item $icone "$res\mipmap-xxxhdpi\ic_launcher_foreground.png" -Force
 }
 & "$bt\aapt2.exe" compile --dir $res -o "$root\build\compiled-res.zip"
 CheckExit
