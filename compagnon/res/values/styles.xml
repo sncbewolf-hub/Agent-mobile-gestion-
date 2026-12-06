@@ -2,6 +2,10 @@
 <resources>
     <style name="ThemeCompagnon" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/fond_ecran</item>
+        <!-- Sans ces trois lignes, la fenetre peut laisser voir l'application precedente. -->
+        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowDisablePreview">true</item>
         <item name="android:colorAccent">#FF6C4BF2</item>
         <item name="android:textColorPrimary">#FFF2F2F7</item>
         <item name="android:textColorSecondary">#FFB9B9C8</item>

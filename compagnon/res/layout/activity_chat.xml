@@ -11,6 +11,7 @@
         android:layout_height="match_parent"
         android:scaleType="centerCrop"
         android:contentDescription="Avatar du personnage"
+        android:background="@color/fond_ecran"
         android:src="@drawable/avatar_defaut" />
 
     <View

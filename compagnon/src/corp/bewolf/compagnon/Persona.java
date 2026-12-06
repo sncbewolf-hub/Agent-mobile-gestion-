@@ -11,7 +11,12 @@ import java.util.Map;
 public final class Persona {
 
     /** Valeurs par defaut d'un cerveau Qwen servi en local (Ollama, llama.cpp, vLLM, LM Studio). */
-    public static final String DEFAULT_ENDPOINT = "http://192.168.1.5:11434/api/chat";
+    /**
+     * Adresse Tailscale du PC, et non son adresse locale : elle repond aussi bien en
+     * Wi-Fi qu'en 5G, tant que Tailscale est actif sur le telephone. L'adresse locale
+     * http://192.168.1.5:11434/api/chat reste utilisable a la maison.
+     */
+    public static final String DEFAULT_ENDPOINT = "http://100.96.75.126:11434/api/chat";
     public static final String DEFAULT_MODEL = "nova";
 
     public String name = "Nova";
