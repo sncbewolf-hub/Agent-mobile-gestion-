@@ -141,6 +141,9 @@
             <SeekBar android:id="@+id/f_temperature" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:max="200" />
 
+            <CheckBox android:id="@+id/f_thinking" style="@style/Case"
+                android:text="Laisser le modele reflechir avant de repondre (Ollama : decoche = plus rapide)" />
+
             <TextView style="@style/Libelle" android:text="Longueur maximale d'une reponse (jetons)" />
             <EditText android:id="@+id/f_tokens" style="@style/Champ"
                 android:inputType="number" android:hint="512" />

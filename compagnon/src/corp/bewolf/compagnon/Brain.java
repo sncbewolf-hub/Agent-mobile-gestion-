@@ -80,6 +80,11 @@ public final class Brain {
         body.append(",\"temperature\":").append(p.temperature);
         body.append(",\"max_tokens\":").append(p.maxTokens);
         body.append(",\"stream\":false");
+        if (!p.thinking) {
+            // Ollama coupe ainsi le raisonnement des modeles qui en font ; sans cela,
+            // qwen3 ou gpt-oss consomment les jetons en reflexion et rendent un texte vide.
+            body.append(",\"think\":false");
+        }
         body.append(",\"messages\":[");
         body.append("{\"role\":\"system\",\"content\":").append(Json.quote(systemPrompt(p, facts))).append("}");
         List<Turn> turns = window(history, p.historyTurns);
@@ -114,6 +119,16 @@ public final class Brain {
         }
         if (!(value instanceof String)) {
             value = Json.path(root, "response");
+        }
+        if (value instanceof String && ((String) value).trim().isEmpty()) {
+            // Reponse entierement partie en raisonnement : mieux vaut le montrer que rien.
+            Object pensee = Json.path(root, "choices[0].message.reasoning_content");
+            if (!(pensee instanceof String)) {
+                pensee = Json.path(root, "choices[0].message.thinking");
+            }
+            if (pensee instanceof String && !((String) pensee).trim().isEmpty()) {
+                return (String) pensee;
+            }
         }
         return value instanceof String ? (String) value : null;
     }

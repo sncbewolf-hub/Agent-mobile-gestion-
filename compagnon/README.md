@@ -16,6 +16,10 @@ Desinstaller l'une ne touche pas l'autre.
 | Personnage | Nom, image, premiere phrase, caractere, ce qu'elle sait de toi, voix, cerveau, memoire |
 
 - **Un personnage unique**, pas de galerie : tout ce qui le definit tient dans l'ecran Personnage.
+- **Reflexion coupee par defaut** : mesure faite sur le lab, qwen3:4b avec 48 jetons rend
+  un contenu **vide**, tout etant parti en raisonnement. L'application envoie donc
+  `think: false` (compris par Ollama ; cocher la case de l'ecran Personnage pour un autre
+  serveur). Si malgre tout la reponse est vide, le raisonnement est affiche a defaut.
 - **Modeles « thinking »** : le raisonnement rendu entre `<think>` et `</think>` par qwen3 ou
   gpt-oss est retire avant affichage et avant lecture a voix haute.
 - **Memoire** : la conversation est conservee sur le telephone ; le modele peut demander de

@@ -45,6 +45,13 @@ public final class Persona {
     public int historyTurns = 16;
     /** Le modele peut ecrire [MEMO] ... pour retenir un fait durable. */
     public boolean memoryEnabled = true;
+    /**
+     * Laisse le modele reflechir avant de repondre. Decoche par defaut : qwen3 et gpt-oss
+     * depensent alors leurs jetons en raisonnement et rendent un contenu vide ou tronque,
+     * ce qui ne convient pas a une conversation. Le champ envoye (think) est compris par
+     * Ollama ; avec un autre serveur, laisser cette case cochee.
+     */
+    public boolean thinking = false;
 
     public Persona() {
     }
@@ -68,6 +75,7 @@ public final class Persona {
         other.maxTokens = maxTokens;
         other.historyTurns = historyTurns;
         other.memoryEnabled = memoryEnabled;
+        other.thinking = thinking;
         return other;
     }
 
@@ -113,6 +121,7 @@ public final class Persona {
         map.put("maxTokens", String.valueOf(maxTokens));
         map.put("historyTurns", String.valueOf(historyTurns));
         map.put("memoryEnabled", String.valueOf(memoryEnabled));
+        map.put("thinking", String.valueOf(thinking));
         return map;
     }
 
@@ -138,6 +147,7 @@ public final class Persona {
         p.maxTokens = (int) decimal(map, "maxTokens", p.maxTokens);
         p.historyTurns = (int) decimal(map, "historyTurns", p.historyTurns);
         p.memoryEnabled = flag(map, "memoryEnabled", p.memoryEnabled);
+        p.thinking = flag(map, "thinking", p.thinking);
         return p;
     }
 

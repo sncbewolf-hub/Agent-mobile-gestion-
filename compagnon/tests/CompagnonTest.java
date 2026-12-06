@@ -170,6 +170,20 @@ public final class CompagnonTest {
         check("memo du raisonnement ignore", "vrai fait",
                 Brain.memos("<think>[MEMO] faux</think>\n[MEMO] vrai fait").get(0));
         check("sans balise", "Bonsoir.", Brain.withoutThinking("Bonsoir."));
+
+        Persona sansReflexion = new Persona();
+        check("reflexion coupee par defaut", Boolean.FALSE,
+                Json.path(Json.parse(Brain.request(sansReflexion, null, null, "salut")), "think"));
+        Persona avecReflexion = new Persona();
+        avecReflexion.thinking = true;
+        check("reflexion laissee si demandee", null,
+                Json.path(Json.parse(Brain.request(avecReflexion, null, null, "salut")), "think"));
+        check("aller-retour reflexion", true,
+                Persona.fromMap(avecReflexion.toMap()).thinking);
+        check("contenu vide remplace par la reflexion", "elle hesite",
+                Brain.reply("{\"choices\":[{\"message\":{\"content\":\"\",\"reasoning_content\":\"elle hesite\"}}]}"));
+        check("contenu vide sans reflexion", "",
+                Brain.reply("{\"choices\":[{\"message\":{\"content\":\"\"}}]}"));
     }
 
     private static void check(String label, Object expected, Object actual) {
