@@ -26,6 +26,7 @@ remplacer le pilotage 24/24 ni modifier le relais ou le Hub.
 | `tools/apply_039.ps1` | Recuperation des sources et correctifs cibles sur `GatewayService.java` |
 | `tools/deploy_apk.ps1`, `tools/serve_apk.py`, `tools/install_apk.py` | Deploiement sans ADB |
 | `tools/test_ui.py` | Tests passant par l'ecran du telephone |
+| `compagnon/` | **Compagnon 1.0**, application de loisir separee : un personnage unique et modifiable, cerveau Qwen compatible OpenAI. Voir [`compagnon/README.md`](compagnon/README.md) |
 
 Les fichiers de l'application non modifies (`GatewayService`, `AtlasAssist`,
 `ScreenStreamService`, `VideoAutomation`, `GatewayIdentity`, `RelayConfig`,

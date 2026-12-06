@@ -1,0 +1,183 @@
+package corp.bewolf.compagnon;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Le personnage unique de l'application : identite, caractere, voix et cerveau.
+ * Tout est modifiable depuis l'ecran Personnage ; rien n'est code en dur ailleurs.
+ * Classe sans dependance Android pour rester testable sur un JVM de bureau.
+ */
+public final class Persona {
+
+    /** Valeurs par defaut d'un cerveau Qwen servi en local (Ollama, llama.cpp, vLLM, LM Studio). */
+    public static final String DEFAULT_ENDPOINT = "http://192.168.1.10:11434/v1/chat/completions";
+    public static final String DEFAULT_MODEL = "qwen2.5:7b-instruct";
+
+    public String name = "Nova";
+    /** URI persistante de l'image d'avatar choisie par l'utilisateur ; vide = avatar par defaut. */
+    public String avatarUri = "";
+    /** Caractere, maniere de parler, histoire : texte libre injecte dans le prompt systeme. */
+    public String character =
+            "Tu es une compagne numerique chaleureuse, taquine et curieuse. "
+            + "Tu parles francais, en phrases courtes et vivantes, comme dans une vraie conversation. "
+            + "Tu as ta propre humeur et tes propres gouts, tu poses des questions, "
+            + "tu te souviens de ce qui compte pour la personne a qui tu parles.";
+    /** Ce que le personnage sait de l'utilisateur, ecrit par l'utilisateur lui-meme. */
+    public String aboutUser = "";
+    /** Premiere phrase affichee quand la conversation est vide. */
+    public String greeting = "Te revoila. J'attendais que tu te montres.";
+
+    public String voiceLanguage = "fr-FR";
+    /** 0.5 a 2.0 */
+    public float voicePitch = 1.05f;
+    /** 0.5 a 2.0 */
+    public float voiceSpeed = 1.0f;
+    public boolean speakReplies = true;
+
+    public String endpoint = DEFAULT_ENDPOINT;
+    public String model = DEFAULT_MODEL;
+    /** Vide pour un serveur local ; renseignee pour DashScope, OpenRouter ou une passerelle. */
+    public String apiKey = "";
+    public float temperature = 0.8f;
+    public int maxTokens = 512;
+    /** Nombre de messages d'historique renvoyes au modele a chaque tour. */
+    public int historyTurns = 16;
+    /** Le modele peut ecrire [MEMO] ... pour retenir un fait durable. */
+    public boolean memoryEnabled = true;
+
+    public Persona() {
+    }
+
+    /** Copie defensive : l'ecran Personnage modifie une copie, et ne l'enregistre qu'a la validation. */
+    public Persona copy() {
+        Persona other = new Persona();
+        other.name = name;
+        other.avatarUri = avatarUri;
+        other.character = character;
+        other.aboutUser = aboutUser;
+        other.greeting = greeting;
+        other.voiceLanguage = voiceLanguage;
+        other.voicePitch = voicePitch;
+        other.voiceSpeed = voiceSpeed;
+        other.speakReplies = speakReplies;
+        other.endpoint = endpoint;
+        other.model = model;
+        other.apiKey = apiKey;
+        other.temperature = temperature;
+        other.maxTokens = maxTokens;
+        other.historyTurns = historyTurns;
+        other.memoryEnabled = memoryEnabled;
+        return other;
+    }
+
+    /**
+     * Ramene chaque champ dans un domaine utilisable, sans jamais rejeter une saisie :
+     * un reglage absurde degrade l'experience, il ne doit pas empecher l'application de repondre.
+     */
+    public Persona normalized() {
+        Persona out = copy();
+        out.name = trimOr(out.name, "Compagnon");
+        out.avatarUri = out.avatarUri == null ? "" : out.avatarUri.trim();
+        out.character = trimOr(out.character, "Tu es une compagne numerique bienveillante.");
+        out.aboutUser = out.aboutUser == null ? "" : out.aboutUser.trim();
+        out.greeting = out.greeting == null ? "" : out.greeting.trim();
+        out.voiceLanguage = trimOr(out.voiceLanguage, "fr-FR");
+        out.voicePitch = clamp(out.voicePitch, 0.5f, 2.0f);
+        out.voiceSpeed = clamp(out.voiceSpeed, 0.5f, 2.0f);
+        out.endpoint = trimOr(out.endpoint, DEFAULT_ENDPOINT);
+        out.model = trimOr(out.model, DEFAULT_MODEL);
+        out.apiKey = out.apiKey == null ? "" : out.apiKey.trim();
+        out.temperature = clamp(out.temperature, 0.0f, 2.0f);
+        out.maxTokens = (int) clamp(out.maxTokens, 64, 4096);
+        out.historyTurns = (int) clamp(out.historyTurns, 2, 60);
+        return out;
+    }
+
+    /** Representation plate pour SharedPreferences, et pour l'export ou l'import d'un personnage. */
+    public Map<String, String> toMap() {
+        Map<String, String> map = new LinkedHashMap<String, String>();
+        map.put("name", name);
+        map.put("avatarUri", avatarUri);
+        map.put("character", character);
+        map.put("aboutUser", aboutUser);
+        map.put("greeting", greeting);
+        map.put("voiceLanguage", voiceLanguage);
+        map.put("voicePitch", String.valueOf(voicePitch));
+        map.put("voiceSpeed", String.valueOf(voiceSpeed));
+        map.put("speakReplies", String.valueOf(speakReplies));
+        map.put("endpoint", endpoint);
+        map.put("model", model);
+        map.put("apiKey", apiKey);
+        map.put("temperature", String.valueOf(temperature));
+        map.put("maxTokens", String.valueOf(maxTokens));
+        map.put("historyTurns", String.valueOf(historyTurns));
+        map.put("memoryEnabled", String.valueOf(memoryEnabled));
+        return map;
+    }
+
+    /** Relecture tolerante : une cle absente ou illisible garde la valeur par defaut. */
+    public static Persona fromMap(Map<String, String> map) {
+        Persona p = new Persona();
+        if (map == null) {
+            return p;
+        }
+        p.name = text(map, "name", p.name);
+        p.avatarUri = text(map, "avatarUri", p.avatarUri);
+        p.character = text(map, "character", p.character);
+        p.aboutUser = text(map, "aboutUser", p.aboutUser);
+        p.greeting = text(map, "greeting", p.greeting);
+        p.voiceLanguage = text(map, "voiceLanguage", p.voiceLanguage);
+        p.voicePitch = decimal(map, "voicePitch", p.voicePitch);
+        p.voiceSpeed = decimal(map, "voiceSpeed", p.voiceSpeed);
+        p.speakReplies = flag(map, "speakReplies", p.speakReplies);
+        p.endpoint = text(map, "endpoint", p.endpoint);
+        p.model = text(map, "model", p.model);
+        p.apiKey = text(map, "apiKey", p.apiKey);
+        p.temperature = decimal(map, "temperature", p.temperature);
+        p.maxTokens = (int) decimal(map, "maxTokens", p.maxTokens);
+        p.historyTurns = (int) decimal(map, "historyTurns", p.historyTurns);
+        p.memoryEnabled = flag(map, "memoryEnabled", p.memoryEnabled);
+        return p;
+    }
+
+    private static String text(Map<String, String> map, String key, String fallback) {
+        String value = map.get(key);
+        return value == null ? fallback : value;
+    }
+
+    private static float decimal(Map<String, String> map, String key, float fallback) {
+        String value = map.get(key);
+        if (value == null) {
+            return fallback;
+        }
+        try {
+            return Float.parseFloat(value.trim().replace(',', '.'));
+        } catch (NumberFormatException bad) {
+            return fallback;
+        }
+    }
+
+    private static boolean flag(Map<String, String> map, String key, boolean fallback) {
+        String value = map.get(key);
+        if (value == null) {
+            return fallback;
+        }
+        return "true".equalsIgnoreCase(value.trim()) || "1".equals(value.trim());
+    }
+
+    private static String trimOr(String value, String fallback) {
+        if (value == null) {
+            return fallback;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? fallback : trimmed;
+    }
+
+    private static float clamp(float value, float low, float high) {
+        if (Float.isNaN(value)) {
+            return low;
+        }
+        return Math.max(low, Math.min(high, value));
+    }
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avatar de depart, remplace des que l'utilisateur choisit une image. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="45" android:startColor="#FF120B2E"
+                android:centerColor="#FF3B2170" android:endColor="#FF0B1D45" />
+        </shape>
+    </item>
+    <item android:gravity="center" android:width="220dp" android:height="220dp">
+        <shape android:shape="oval">
+            <gradient android:type="radial" android:gradientRadius="140"
+                android:startColor="#66B49BFF" android:endColor="#00B49BFF" />
+        </shape>
+    </item>
+</layer-list>

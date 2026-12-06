@@ -1,0 +1,176 @@
+package corp.bewolf.compagnon;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Le cerveau, cote logique : prompt systeme, fenetre d'historique, requete et reponse.
+ * Rien ici ne touche au reseau ni a Android, pour que tout soit verifie par les tests JVM.
+ *
+ * Le dialogue passe par le protocole « chat completions » compatible OpenAI, celui que
+ * servent Ollama, llama.cpp, vLLM, LM Studio, DashScope et OpenRouter : un modele Qwen
+ * se change donc en modifiant l'adresse et le nom du modele, sans toucher au code.
+ */
+public final class Brain {
+
+    /** Marqueur que le modele peut emettre pour retenir un fait durable. */
+    public static final String MEMO_TAG = "[MEMO]";
+
+    private Brain() {
+    }
+
+    /**
+     * Prompt systeme : identite du personnage, ce qu'il sait de l'utilisateur,
+     * les faits retenus, et la consigne de memorisation.
+     */
+    public static String systemPrompt(Persona persona, List<String> facts) {
+        Persona p = persona.normalized();
+        StringBuilder out = new StringBuilder();
+        out.append("Tu es ").append(p.name).append(".\n");
+        out.append(p.character).append("\n");
+        out.append("Reste toujours dans ce personnage. Ne dis jamais que tu es un modele de langage, ")
+           .append("une intelligence artificielle ou un assistant.\n");
+        out.append("Reponds en 1 a 4 phrases, sauf si on te demande de developper. ")
+           .append("Pas de listes a puces ni de titres : c'est une conversation parlee.\n");
+        if (!p.aboutUser.isEmpty()) {
+            out.append("Ce que tu sais de la personne a qui tu parles : ").append(p.aboutUser).append("\n");
+        }
+        if (facts != null && !facts.isEmpty()) {
+            out.append("Ce dont tu te souviens de vos echanges :\n");
+            for (int i = 0; i < facts.size(); i++) {
+                out.append("- ").append(facts.get(i)).append("\n");
+            }
+        }
+        if (p.memoryEnabled) {
+            out.append("Quand la personne te confie un fait durable (prenom, gout, projet, date, habitude), ")
+               .append("termine ta reponse par une ligne ").append(MEMO_TAG)
+               .append(" suivie du fait, en une phrase. Sinon, n'ecris pas cette ligne.\n");
+        }
+        return out.toString();
+    }
+
+    /**
+     * Les derniers tours, dans l'ordre, limites par {@code historyTurns}.
+     * Les tours vides sont ecartes avant le decoupage : un message sans texte ne doit pas
+     * consommer une place de la fenetre au detriment d'un vrai echange.
+     */
+    public static List<Turn> window(List<Turn> history, int historyTurns) {
+        List<Turn> kept = new ArrayList<Turn>();
+        if (history == null) {
+            return kept;
+        }
+        for (int i = 0; i < history.size(); i++) {
+            Turn turn = history.get(i);
+            if (turn != null && !turn.text.trim().isEmpty()) {
+                kept.add(turn);
+            }
+        }
+        int keep = Math.max(2, historyTurns);
+        if (kept.size() <= keep) {
+            return kept;
+        }
+        return new ArrayList<Turn>(kept.subList(kept.size() - keep, kept.size()));
+    }
+
+    /** Corps JSON de la requete « chat completions ». */
+    public static String request(Persona persona, List<String> facts, List<Turn> history, String userText) {
+        Persona p = persona.normalized();
+        StringBuilder body = new StringBuilder();
+        body.append("{\"model\":").append(Json.quote(p.model));
+        body.append(",\"temperature\":").append(p.temperature);
+        body.append(",\"max_tokens\":").append(p.maxTokens);
+        body.append(",\"stream\":false");
+        body.append(",\"messages\":[");
+        body.append("{\"role\":\"system\",\"content\":").append(Json.quote(systemPrompt(p, facts))).append("}");
+        List<Turn> turns = window(history, p.historyTurns);
+        for (int i = 0; i < turns.size(); i++) {
+            Turn turn = turns.get(i);
+            body.append(",{\"role\":").append(Json.quote(turn.role))
+                .append(",\"content\":").append(Json.quote(turn.text)).append("}");
+        }
+        if (userText != null && !userText.trim().isEmpty()) {
+            body.append(",{\"role\":\"user\",\"content\":").append(Json.quote(userText.trim())).append("}");
+        }
+        body.append("]}");
+        return body.toString();
+    }
+
+    /**
+     * Texte de la reponse. Couvre la forme OpenAI ({@code choices[0].message.content}),
+     * la forme native d'Ollama ({@code message.content}) et la forme « completions »
+     * ({@code choices[0].text}). Retourne null si aucune ne correspond.
+     */
+    public static String reply(String json) {
+        Object root = Json.parse(json);
+        if (root == null) {
+            return null;
+        }
+        Object value = Json.path(root, "choices[0].message.content");
+        if (!(value instanceof String)) {
+            value = Json.path(root, "message.content");
+        }
+        if (!(value instanceof String)) {
+            value = Json.path(root, "choices[0].text");
+        }
+        if (!(value instanceof String)) {
+            value = Json.path(root, "response");
+        }
+        return value instanceof String ? (String) value : null;
+    }
+
+    /** Message d'erreur renvoye par le serveur, s'il en donne un. */
+    public static String errorMessage(String json) {
+        Object root = Json.parse(json);
+        if (root == null) {
+            return null;
+        }
+        Object value = Json.path(root, "error.message");
+        if (!(value instanceof String)) {
+            value = Json.path(root, "error");
+        }
+        return value instanceof String ? (String) value : null;
+    }
+
+    /** Les faits que le modele demande de retenir, un par ligne {@code [MEMO]}. */
+    public static List<String> memos(String reply) {
+        List<String> memos = new ArrayList<String>();
+        if (reply == null) {
+            return memos;
+        }
+        String[] lines = reply.split("\\r?\\n");
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i].trim();
+            int tag = line.indexOf(MEMO_TAG);
+            if (tag < 0) {
+                continue;
+            }
+            String fact = line.substring(tag + MEMO_TAG.length()).trim();
+            while (fact.startsWith(":") || fact.startsWith("-")) {
+                fact = fact.substring(1).trim();
+            }
+            if (!fact.isEmpty()) {
+                memos.add(fact);
+            }
+        }
+        return memos;
+    }
+
+    /** La reponse telle qu'elle doit etre affichee et prononcee : sans les lignes de memorisation. */
+    public static String spoken(String reply) {
+        if (reply == null) {
+            return "";
+        }
+        String[] lines = reply.split("\\r?\\n");
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < lines.length; i++) {
+            if (lines[i].contains(MEMO_TAG)) {
+                continue;
+            }
+            if (out.length() > 0) {
+                out.append('\n');
+            }
+            out.append(lines[i]);
+        }
+        return out.toString().trim();
+    }
+}
