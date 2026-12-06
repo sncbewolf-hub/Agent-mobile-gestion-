@@ -36,66 +36,109 @@ public final class BrainCall {
                     final List<Turn> history, final String userText, final Listener listener) {
         final Persona persona = rawPersona.normalized();
         final String body = Brain.request(persona, facts, history, userText);
+        final List<String> adresses = Brain.endpoints(persona);
         workers.execute(new Runnable() {
             @Override
             public void run() {
-                HttpURLConnection connection = null;
-                try {
-                    connection = (HttpURLConnection) new URL(persona.endpoint).openConnection();
-                    connection.setRequestMethod("POST");
-                    connection.setConnectTimeout(10000);
-                    connection.setReadTimeout(120000);
-                    connection.setDoOutput(true);
-                    connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                    if (!persona.apiKey.isEmpty()) {
-                        connection.setRequestProperty("Authorization", "Bearer " + persona.apiKey);
-                    }
-                    OutputStream out = connection.getOutputStream();
-                    try {
-                        out.write(body.getBytes(Charset.forName("UTF-8")));
-                    } finally {
-                        out.close();
-                    }
-                    int code = connection.getResponseCode();
-                    String payload = read(code >= 400 ? connection.getErrorStream()
-                            : connection.getInputStream());
-                    if (code >= 400) {
-                        String detail = Brain.errorMessage(payload);
-                        fail(listener, detail == null
-                                ? "Le cerveau a repondu " + code + "."
-                                : "Le cerveau a repondu " + code + " : " + detail);
+                String dernierEchec = null;
+                for (int i = 0; i < adresses.size(); i++) {
+                    String adresse = adresses.get(i);
+                    Tentative tentative = appeler(adresse, persona, body);
+                    if (tentative.reussie) {
+                        final String spoken = Brain.spoken(tentative.reponse);
+                        final List<String> memos = persona.memoryEnabled
+                                ? Brain.memos(tentative.reponse) : new ArrayList<String>();
+                        main.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                listener.onReply(spoken.isEmpty() ? "..." : spoken, memos);
+                            }
+                        });
                         return;
                     }
-                    String reply = Brain.reply(payload);
-                    if (reply == null) {
-                        fail(listener, "Reponse du cerveau illisible. Verifie l'adresse et le modele.");
-                        return;
-                    }
-                    final String spoken = Brain.spoken(reply);
-                    final List<String> memos = persona.memoryEnabled
-                            ? Brain.memos(reply) : new ArrayList<String>();
-                    main.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            listener.onReply(spoken.isEmpty() ? "..." : spoken, memos);
-                        }
-                    });
-                } catch (java.net.SocketTimeoutException timeout) {
-                    fail(listener, "Le cerveau n'a pas repondu a temps.");
-                } catch (java.net.UnknownHostException unknown) {
-                    fail(listener, "Serveur introuvable. Verifie l'adresse et le reseau.");
-                } catch (java.net.ConnectException refused) {
-                    fail(listener, "Connexion refusee. Le serveur du modele est-il demarre ?");
-                } catch (Exception other) {
-                    String detail = other.getMessage();
-                    fail(listener, "Echec de l'appel" + (detail == null ? "." : " : " + detail));
-                } finally {
-                    if (connection != null) {
-                        connection.disconnect();
+                    dernierEchec = tentative.erreur;
+                    // Une adresse injoignable fait basculer sur la suivante ; une erreur
+                    // rendue par le serveur lui-meme est definitive, on n'insiste pas.
+                    if (!tentative.reseau) {
+                        break;
                     }
                 }
+                fail(listener, dernierEchec == null ? "Echec de l'appel." : dernierEchec);
             }
         });
+    }
+
+    /** Resultat d'une tentative sur une adresse. */
+    private static final class Tentative {
+        boolean reussie;
+        boolean reseau;
+        String reponse;
+        String erreur;
+    }
+
+    private Tentative appeler(String adresse, Persona persona, String body) {
+        Tentative t = new Tentative();
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(adresse).openConnection();
+            connection.setRequestMethod("POST");
+            connection.setConnectTimeout(6000);
+            connection.setReadTimeout(120000);
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            if (!persona.apiKey.isEmpty()) {
+                connection.setRequestProperty("Authorization", "Bearer " + persona.apiKey);
+            }
+            OutputStream out = connection.getOutputStream();
+            try {
+                out.write(body.getBytes(Charset.forName("UTF-8")));
+            } finally {
+                out.close();
+            }
+            int code = connection.getResponseCode();
+            String payload = read(code >= 400 ? connection.getErrorStream()
+                    : connection.getInputStream());
+            if (code >= 400) {
+                String detail = Brain.errorMessage(payload);
+                t.erreur = detail == null
+                        ? "Le cerveau a repondu " + code + "."
+                        : "Le cerveau a repondu " + code + " : " + detail;
+                return t;
+            }
+            String reply = Brain.reply(payload);
+            if (reply == null) {
+                t.erreur = "Reponse du cerveau illisible. Verifie l'adresse et le modele.";
+                return t;
+            }
+            t.reussie = true;
+            t.reponse = reply;
+            return t;
+        } catch (java.net.SocketTimeoutException timeout) {
+            t.reseau = true;
+            t.erreur = "Aucune reponse a temps. Verifie le reseau ou le modele charge.";
+            return t;
+        } catch (java.net.UnknownHostException unknown) {
+            t.reseau = true;
+            t.erreur = "Serveur introuvable. Wi-Fi ou Tailscale actif ?";
+            return t;
+        } catch (java.net.ConnectException refused) {
+            t.reseau = true;
+            t.erreur = "Connexion refusee. Le serveur du modele est-il demarre ?";
+            return t;
+        } catch (java.net.NoRouteToHostException route) {
+            t.reseau = true;
+            t.erreur = "Serveur hors de portee sur ce reseau.";
+            return t;
+        } catch (Exception other) {
+            t.reseau = true;
+            String detail = other.getMessage();
+            t.erreur = "Echec de l'appel" + (detail == null ? "." : " : " + detail);
+            return t;
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
     }
 
     public void shutdown() {

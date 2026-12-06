@@ -188,6 +188,19 @@ public final class CompagnonTest {
         check("mode OpenAI : max_tokens", Double.valueOf(300), Json.path(openai, "max_tokens"));
         check("mode OpenAI : pas d options", null, Json.path(openai, "options"));
         check("aller-retour mode natif", false, Persona.fromMap(ouvert.toMap()).ollamaNative);
+
+        Persona deux = new Persona();
+        check("deux adresses par defaut", 2, Brain.endpoints(deux).size());
+        check("adresse principale d abord", Persona.DEFAULT_ENDPOINT, Brain.endpoints(deux).get(0));
+        check("secours ensuite", Persona.DEFAULT_FALLBACK, Brain.endpoints(deux).get(1));
+        Persona seule = new Persona();
+        seule.fallbackEndpoint = "   ";
+        check("secours vide ignore", 1, Brain.endpoints(seule).size());
+        Persona identique = new Persona();
+        identique.fallbackEndpoint = identique.endpoint;
+        check("secours identique ignore", 1, Brain.endpoints(identique).size());
+        check("aller-retour secours", Persona.DEFAULT_FALLBACK,
+                Persona.fromMap(deux.toMap()).fallbackEndpoint);
         check("aller-retour reflexion", true,
                 Persona.fromMap(avecReflexion.toMap()).thinking);
         check("contenu vide remplace par la reflexion", "elle hesite",

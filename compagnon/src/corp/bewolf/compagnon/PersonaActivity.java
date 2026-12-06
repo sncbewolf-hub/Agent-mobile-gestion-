@@ -35,6 +35,7 @@ public final class PersonaActivity extends Activity {
     private EditText aboutUser;
     private EditText voiceLanguage;
     private EditText endpoint;
+    private EditText fallbackEndpoint;
     private EditText model;
     private EditText apiKey;
     private EditText maxTokens;
@@ -67,6 +68,7 @@ public final class PersonaActivity extends Activity {
         aboutUser = (EditText) findViewById(R.id.f_about);
         voiceLanguage = (EditText) findViewById(R.id.f_language);
         endpoint = (EditText) findViewById(R.id.f_endpoint);
+        fallbackEndpoint = (EditText) findViewById(R.id.f_fallback);
         model = (EditText) findViewById(R.id.f_model);
         apiKey = (EditText) findViewById(R.id.f_key);
         maxTokens = (EditText) findViewById(R.id.f_tokens);
@@ -180,6 +182,7 @@ public final class PersonaActivity extends Activity {
         aboutUser.setText(p.aboutUser);
         voiceLanguage.setText(p.voiceLanguage);
         endpoint.setText(p.endpoint);
+        fallbackEndpoint.setText(p.fallbackEndpoint);
         model.setText(p.model);
         apiKey.setText(p.apiKey);
         maxTokens.setText(String.valueOf(p.maxTokens));
@@ -229,6 +232,7 @@ public final class PersonaActivity extends Activity {
         p.aboutUser = aboutUser.getText().toString();
         p.voiceLanguage = voiceLanguage.getText().toString();
         p.endpoint = endpoint.getText().toString();
+        p.fallbackEndpoint = fallbackEndpoint.getText().toString();
         p.model = model.getText().toString();
         p.apiKey = apiKey.getText().toString();
         p.speakReplies = speakReplies.isChecked();

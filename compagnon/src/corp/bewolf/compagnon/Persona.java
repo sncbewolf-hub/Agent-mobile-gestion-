@@ -11,12 +11,10 @@ import java.util.Map;
 public final class Persona {
 
     /** Valeurs par defaut d'un cerveau Qwen servi en local (Ollama, llama.cpp, vLLM, LM Studio). */
-    /**
-     * Adresse Tailscale du PC, et non son adresse locale : elle repond aussi bien en
-     * Wi-Fi qu'en 5G, tant que Tailscale est actif sur le telephone. L'adresse locale
-     * http://192.168.1.5:11434/api/chat reste utilisable a la maison.
-     */
-    public static final String DEFAULT_ENDPOINT = "http://100.96.75.126:11434/api/chat";
+    /** Adresse du PC sur le reseau de la maison : la plus rapide quand le Wi-Fi est la. */
+    public static final String DEFAULT_ENDPOINT = "http://192.168.1.5:11434/api/chat";
+    /** Adresse Tailscale du meme PC : utilisee des que la premiere ne repond pas. */
+    public static final String DEFAULT_FALLBACK = "http://100.96.75.126:11434/api/chat";
     public static final String DEFAULT_MODEL = "nova";
 
     public String name = "Nova";
@@ -41,6 +39,12 @@ public final class Persona {
     public boolean speakReplies = true;
 
     public String endpoint = DEFAULT_ENDPOINT;
+    /**
+     * Adresse essayee quand la premiere ne repond pas : le telephone passe du Wi-Fi a la
+     * 5G sans prevenir, et une compagne qui se tait parce qu'on a change de reseau n'est
+     * pas acceptable. Vide pour n'en essayer qu'une.
+     */
+    public String fallbackEndpoint = DEFAULT_FALLBACK;
     public String model = DEFAULT_MODEL;
     /** Vide pour un serveur local ; renseignee pour DashScope, OpenRouter ou une passerelle. */
     public String apiKey = "";
@@ -84,6 +88,7 @@ public final class Persona {
         other.voiceSpeed = voiceSpeed;
         other.speakReplies = speakReplies;
         other.endpoint = endpoint;
+        other.fallbackEndpoint = fallbackEndpoint;
         other.model = model;
         other.apiKey = apiKey;
         other.temperature = temperature;
@@ -111,6 +116,7 @@ public final class Persona {
         out.voicePitch = clamp(out.voicePitch, 0.5f, 2.0f);
         out.voiceSpeed = clamp(out.voiceSpeed, 0.5f, 2.0f);
         out.endpoint = trimOr(out.endpoint, DEFAULT_ENDPOINT);
+        out.fallbackEndpoint = out.fallbackEndpoint == null ? "" : out.fallbackEndpoint.trim();
         out.model = trimOr(out.model, DEFAULT_MODEL);
         out.apiKey = out.apiKey == null ? "" : out.apiKey.trim();
         out.temperature = clamp(out.temperature, 0.0f, 2.0f);
@@ -133,6 +139,7 @@ public final class Persona {
         map.put("voiceSpeed", String.valueOf(voiceSpeed));
         map.put("speakReplies", String.valueOf(speakReplies));
         map.put("endpoint", endpoint);
+        map.put("fallbackEndpoint", fallbackEndpoint);
         map.put("model", model);
         map.put("apiKey", apiKey);
         map.put("temperature", String.valueOf(temperature));
@@ -161,6 +168,7 @@ public final class Persona {
         p.voiceSpeed = decimal(map, "voiceSpeed", p.voiceSpeed);
         p.speakReplies = flag(map, "speakReplies", p.speakReplies);
         p.endpoint = text(map, "endpoint", p.endpoint);
+        p.fallbackEndpoint = text(map, "fallbackEndpoint", p.fallbackEndpoint);
         p.model = text(map, "model", p.model);
         p.apiKey = text(map, "apiKey", p.apiKey);
         p.temperature = decimal(map, "temperature", p.temperature);

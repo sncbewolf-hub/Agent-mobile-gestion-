@@ -161,6 +161,20 @@ public final class Brain {
         return value instanceof String ? (String) value : null;
     }
 
+    /**
+     * Les adresses a essayer, dans l'ordre : la principale, puis celle de secours si elle
+     * est renseignee et differente. Le telephone change de reseau sans prevenir.
+     */
+    public static List<String> endpoints(Persona persona) {
+        Persona p = persona.normalized();
+        List<String> out = new ArrayList<String>();
+        out.add(p.endpoint);
+        if (!p.fallbackEndpoint.isEmpty() && !p.fallbackEndpoint.equals(p.endpoint)) {
+            out.add(p.fallbackEndpoint);
+        }
+        return out;
+    }
+
     /** Les faits que le modele demande de retenir, un par ligne {@code [MEMO]}. */
     public static List<String> memos(String reply) {
         List<String> memos = new ArrayList<String>();

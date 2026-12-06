@@ -124,6 +124,11 @@
             <EditText android:id="@+id/f_endpoint" style="@style/Champ"
                 android:inputType="textUri" android:hint="http://192.168.1.10:11434/v1/chat/completions" />
 
+            <TextView style="@style/Libelle"
+                android:text="Adresse de secours, essayee si la premiere ne repond pas" />
+            <EditText android:id="@+id/f_fallback" style="@style/Champ"
+                android:inputType="textUri" android:hint="http://100.96.75.126:11434/api/chat" />
+
             <TextView style="@style/Libelle" android:text="Modele" />
             <EditText android:id="@+id/f_model" style="@style/Champ"
                 android:inputType="text" android:hint="qwen2.5:7b-instruct" />
