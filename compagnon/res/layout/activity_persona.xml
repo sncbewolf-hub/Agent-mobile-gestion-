@@ -116,8 +116,11 @@
 
             <TextView style="@style/Section" android:text="Cerveau" />
 
+            <CheckBox android:id="@+id/f_native" style="@style/Case"
+                android:text="Serveur Ollama, protocole natif (recommande : reponses 6x plus rapides)" />
+
             <TextView style="@style/Libelle"
-                android:text="Adresse du serveur (compatible OpenAI : Ollama, llama.cpp, vLLM, DashScope, OpenRouter)" />
+                android:text="Adresse du serveur. Ollama natif : http://ip:11434/api/chat ; compatible OpenAI : /v1/chat/completions" />
             <EditText android:id="@+id/f_endpoint" style="@style/Champ"
                 android:inputType="textUri" android:hint="http://192.168.1.10:11434/v1/chat/completions" />
 
@@ -147,6 +150,10 @@
             <TextView style="@style/Libelle" android:text="Longueur maximale d'une reponse (jetons)" />
             <EditText android:id="@+id/f_tokens" style="@style/Champ"
                 android:inputType="number" android:hint="512" />
+
+            <TextView style="@style/Libelle" android:text="Taille du contexte (Ollama natif ; trop grande, le modele sort de la carte graphique)" />
+            <EditText android:id="@+id/f_context" style="@style/Champ"
+                android:inputType="number" android:hint="4096" />
 
             <TextView style="@style/Libelle" android:text="Messages d'historique envoyes au modele" />
             <EditText android:id="@+id/f_history" style="@style/Champ"

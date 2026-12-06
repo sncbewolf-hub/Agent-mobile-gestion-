@@ -172,12 +172,22 @@ public final class CompagnonTest {
         check("sans balise", "Bonsoir.", Brain.withoutThinking("Bonsoir."));
 
         Persona sansReflexion = new Persona();
-        check("reflexion coupee par defaut", Boolean.FALSE,
-                Json.path(Json.parse(Brain.request(sansReflexion, null, null, "salut")), "think"));
+        Object natif = Json.parse(Brain.request(sansReflexion, null, null, "salut"));
+        check("reflexion coupee par defaut", Boolean.FALSE, Json.path(natif, "think"));
+        check("contexte impose", Double.valueOf(4096), Json.path(natif, "options.num_ctx"));
+        check("longueur imposee", Double.valueOf(300), Json.path(natif, "options.num_predict"));
+        check("modele garde en memoire", "30m", Json.path(natif, "keep_alive"));
+        check("pas de max_tokens en natif", null, Json.path(natif, "max_tokens"));
         Persona avecReflexion = new Persona();
         avecReflexion.thinking = true;
-        check("reflexion laissee si demandee", null,
+        check("reflexion laissee si demandee", Boolean.TRUE,
                 Json.path(Json.parse(Brain.request(avecReflexion, null, null, "salut")), "think"));
+        Persona ouvert = new Persona();
+        ouvert.ollamaNative = false;
+        Object openai = Json.parse(Brain.request(ouvert, null, null, "salut"));
+        check("mode OpenAI : max_tokens", Double.valueOf(300), Json.path(openai, "max_tokens"));
+        check("mode OpenAI : pas d options", null, Json.path(openai, "options"));
+        check("aller-retour mode natif", false, Persona.fromMap(ouvert.toMap()).ollamaNative);
         check("aller-retour reflexion", true,
                 Persona.fromMap(avecReflexion.toMap()).thinking);
         check("contenu vide remplace par la reflexion", "elle hesite",

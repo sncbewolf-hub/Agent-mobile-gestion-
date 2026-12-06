@@ -38,21 +38,48 @@ Desinstaller l'une ne touche pas l'autre.
 
 ## Configurer le cerveau
 
-L'application parle le protocole « chat completions » compatible OpenAI. Fonctionnent tels quels :
+Par defaut, l'application parle a Ollama dans **son protocole natif** (`/api/chat`), parce
+que c'est le seul ou la reflexion du modele se coupe vraiment et ou la taille du contexte
+se demande par requete. Mesures faites sur DESKTOP-BEWOLF (deux T600 de 4 Go), memes
+questions, meme prompt :
 
-| Cerveau | Adresse a saisir | Modele |
+| Chemin | Delai moyen | Resultat |
 |---|---|---|
-| Ollama sur DESKTOP-BEWOLF (valeurs par defaut) | `http://192.168.1.5:11434/v1/chat/completions` | `qwen2.5vl:3b` |
-| Le meme depuis l'exterieur, par Tailscale | `http://100.96.75.126:11434/v1/chat/completions` | `qwen2.5vl:3b` |
-| llama.cpp (`llama-server`) | `http://<ip>:8080/v1/chat/completions` | nom charge par le serveur |
-| LM Studio | `http://<ip>:1234/v1/chat/completions` | nom affiche par LM Studio |
-| DashScope (Alibaba, Qwen officiel) | `https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions` | `qwen-plus` + cle d'API |
-| OpenRouter | `https://openrouter.ai/api/v1/chat/completions` | `qwen/qwen-2.5-72b-instruct` + cle |
+| `/v1/chat/completions` (compatible OpenAI) | 12 s | 300 jetons de raisonnement, **texte vide** |
+| **`/api/chat` + `think: false` + `num_ctx: 4096`** | **1,9 s** | 5 reponses sur 5, aucune vide |
 
-Pour Ollama en local, le serveur doit ecouter sur le reseau et non seulement sur
-`127.0.0.1` : variable `OLLAMA_HOST=0.0.0.0`, puis autoriser le port 11434 dans le pare-feu.
-Le bouton **Tester le cerveau** de l'ecran Personnage fait un aller-retour reel et affiche
-la reponse ou l'erreur exacte.
+Reglages par defaut :
+
+| Reglage | Valeur |
+|---|---|
+| Adresse | `http://192.168.1.5:11434/api/chat` |
+| Modele | `nova` |
+| Contexte | 4096 |
+| Longueur de reponse | 300 jetons |
+
+`nova` est un modele Ollama cree sur le lab a partir de
+`hf.co/HauhauCS/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive:Q4_K_M`, avec `num_ctx 4096` et
+`num_gpu 99` : ainsi ses 4,99 Go tiennent **entierement en VRAM**, repartis sur les deux
+cartes, et le debit passe de 7 a 28 jetons/s. Le recreer ailleurs :
+
+```powershell
+$c = @{ model='nova'; from='hf.co/HauhauCS/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive:Q4_K_M';
+        parameters=@{ num_ctx=4096; num_gpu=99; temperature=0.8 }; stream=$false } | ConvertTo-Json -Depth 6
+Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/create' -Method Post -Body $c -ContentType 'application/json'
+```
+
+Pour un serveur qui n'est pas Ollama (vLLM, DashScope, OpenRouter), decocher **Serveur
+Ollama, protocole natif** dans l'ecran Personnage et donner l'adresse en
+`/v1/chat/completions` ; l'application repasse alors au format compatible OpenAI.
+
+**Choisir un modele qui ne raisonne pas.** Mesures sur le lab, meme question :
+
+| Modele | Delai | Resultat |
+|---|---|---|
+| `qwen3:4b` | 15,7 s | texte vide, tout en raisonnement |
+| `Huihui-LFM2.5-8B-A1B-abliterated` Q5 (MoE) | 12 a 21 s | 1 200 car. de raisonnement avant la reponse |
+| `lfm2.5:8b-a1b-bewolf` | 3 s | texte vide |
+| **`nova` (Gemma-4-E4B-Uncensored)** | **1,9 s** | reponse directe, ton libre |
 
 Le HTTP en clair est autorise pour les serveurs du reseau local ; une cle d'API ne doit
 donc etre saisie que pour une adresse en `https`.

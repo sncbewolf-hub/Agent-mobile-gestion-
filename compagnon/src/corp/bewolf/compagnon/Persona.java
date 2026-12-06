@@ -11,8 +11,8 @@ import java.util.Map;
 public final class Persona {
 
     /** Valeurs par defaut d'un cerveau Qwen servi en local (Ollama, llama.cpp, vLLM, LM Studio). */
-    public static final String DEFAULT_ENDPOINT = "http://192.168.1.5:11434/v1/chat/completions";
-    public static final String DEFAULT_MODEL = "qwen2.5vl:3b";
+    public static final String DEFAULT_ENDPOINT = "http://192.168.1.5:11434/api/chat";
+    public static final String DEFAULT_MODEL = "nova";
 
     public String name = "Nova";
     /** URI persistante de l'image d'avatar choisie par l'utilisateur ; vide = avatar par defaut. */
@@ -40,7 +40,7 @@ public final class Persona {
     /** Vide pour un serveur local ; renseignee pour DashScope, OpenRouter ou une passerelle. */
     public String apiKey = "";
     public float temperature = 0.8f;
-    public int maxTokens = 256;
+    public int maxTokens = 300;
     /** Nombre de messages d'historique renvoyes au modele a chaque tour. */
     public int historyTurns = 16;
     /** Le modele peut ecrire [MEMO] ... pour retenir un fait durable. */
@@ -52,6 +52,16 @@ public final class Persona {
      * Ollama ; avec un autre serveur, laisser cette case cochee.
      */
     public boolean thinking = false;
+    /**
+     * Parler a Ollama dans son propre protocole (/api/chat) plutot qu'en compatible OpenAI.
+     * Mesure sur le lab : c'est le seul chemin ou « think: false » est respecte, et le seul
+     * qui permette d'imposer la taille de contexte, donc de garder le modele entier en VRAM.
+     * Memes questions : 1,9 s de moyenne ici, contre 12 s et des reponses vides par /v1.
+     * A decocher pour un serveur qui n'est pas Ollama (vLLM, DashScope, OpenRouter).
+     */
+    public boolean ollamaNative = true;
+    /** Fenetre de contexte demandee au serveur Ollama. Trop grande, elle chasse le modele de la VRAM. */
+    public int contextSize = 4096;
 
     public Persona() {
     }
@@ -76,6 +86,8 @@ public final class Persona {
         other.historyTurns = historyTurns;
         other.memoryEnabled = memoryEnabled;
         other.thinking = thinking;
+        other.ollamaNative = ollamaNative;
+        other.contextSize = contextSize;
         return other;
     }
 
@@ -98,6 +110,7 @@ public final class Persona {
         out.apiKey = out.apiKey == null ? "" : out.apiKey.trim();
         out.temperature = clamp(out.temperature, 0.0f, 2.0f);
         out.maxTokens = (int) clamp(out.maxTokens, 64, 4096);
+        out.contextSize = (int) clamp(out.contextSize, 512, 131072);
         out.historyTurns = (int) clamp(out.historyTurns, 2, 60);
         return out;
     }
@@ -122,6 +135,8 @@ public final class Persona {
         map.put("historyTurns", String.valueOf(historyTurns));
         map.put("memoryEnabled", String.valueOf(memoryEnabled));
         map.put("thinking", String.valueOf(thinking));
+        map.put("ollamaNative", String.valueOf(ollamaNative));
+        map.put("contextSize", String.valueOf(contextSize));
         return map;
     }
 
@@ -148,6 +163,8 @@ public final class Persona {
         p.historyTurns = (int) decimal(map, "historyTurns", p.historyTurns);
         p.memoryEnabled = flag(map, "memoryEnabled", p.memoryEnabled);
         p.thinking = flag(map, "thinking", p.thinking);
+        p.ollamaNative = flag(map, "ollamaNative", p.ollamaNative);
+        p.contextSize = (int) decimal(map, "contextSize", p.contextSize);
         return p;
     }
 

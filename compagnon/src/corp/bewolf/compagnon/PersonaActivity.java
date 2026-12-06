@@ -42,6 +42,8 @@ public final class PersonaActivity extends Activity {
     private CheckBox speakReplies;
     private CheckBox memoryEnabled;
     private CheckBox thinking;
+    private CheckBox ollamaNative;
+    private EditText contextSize;
     private SeekBar pitch;
     private SeekBar speed;
     private SeekBar temperature;
@@ -72,6 +74,8 @@ public final class PersonaActivity extends Activity {
         speakReplies = (CheckBox) findViewById(R.id.f_speak);
         memoryEnabled = (CheckBox) findViewById(R.id.f_memory);
         thinking = (CheckBox) findViewById(R.id.f_thinking);
+        ollamaNative = (CheckBox) findViewById(R.id.f_native);
+        contextSize = (EditText) findViewById(R.id.f_context);
         pitch = (SeekBar) findViewById(R.id.f_pitch);
         speed = (SeekBar) findViewById(R.id.f_speed);
         temperature = (SeekBar) findViewById(R.id.f_temperature);
@@ -183,6 +187,8 @@ public final class PersonaActivity extends Activity {
         speakReplies.setChecked(p.speakReplies);
         memoryEnabled.setChecked(p.memoryEnabled);
         thinking.setChecked(p.thinking);
+        ollamaNative.setChecked(p.ollamaNative);
+        contextSize.setText(String.valueOf(p.contextSize));
         pitch.setProgress(Math.round((p.voicePitch - 0.5f) * 100f));
         speed.setProgress(Math.round((p.voiceSpeed - 0.5f) * 100f));
         temperature.setProgress(Math.round(p.temperature * 100f));
@@ -228,6 +234,8 @@ public final class PersonaActivity extends Activity {
         p.speakReplies = speakReplies.isChecked();
         p.memoryEnabled = memoryEnabled.isChecked();
         p.thinking = thinking.isChecked();
+        p.ollamaNative = ollamaNative.isChecked();
+        p.contextSize = number(contextSize.getText().toString(), p.contextSize);
         p.voicePitch = 0.5f + pitch.getProgress() / 100f;
         p.voiceSpeed = 0.5f + speed.getProgress() / 100f;
         p.temperature = temperature.getProgress() / 100f;

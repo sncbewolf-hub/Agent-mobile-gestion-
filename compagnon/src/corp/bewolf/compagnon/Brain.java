@@ -72,20 +72,33 @@ public final class Brain {
         return new ArrayList<Turn>(kept.subList(kept.size() - keep, kept.size()));
     }
 
-    /** Corps JSON de la requete « chat completions ». */
+    /**
+     * Corps JSON de la requete.
+     *
+     * Deux protocoles, selon le serveur :
+     *  - Ollama natif (/api/chat) : seul chemin ou « think » est respecte et ou la taille
+     *    de contexte se demande par requete, ce qui garde le modele entier en VRAM ;
+     *  - compatible OpenAI (/v1/chat/completions) : pour vLLM, DashScope, OpenRouter.
+     */
     public static String request(Persona persona, List<String> facts, List<Turn> history, String userText) {
         Persona p = persona.normalized();
         StringBuilder body = new StringBuilder();
         body.append("{\"model\":").append(Json.quote(p.model));
-        body.append(",\"temperature\":").append(p.temperature);
-        body.append(",\"max_tokens\":").append(p.maxTokens);
-        body.append(",\"stream\":false");
-        if (!p.thinking) {
-            // Mesure sur le lab : ce champ est ignore par l'endpoint compatible OpenAI
-            // d'Ollama, et qwen3 continue de reflechir. Il est conserve parce qu'il est
-            // compris ailleurs (API native, vLLM) et sans effet la ou il ne l'est pas ;
-            // la vraie parade est de choisir un modele qui ne raisonne pas.
-            body.append(",\"think\":false");
+        if (p.ollamaNative) {
+            body.append(",\"stream\":false");
+            body.append(",\"think\":").append(p.thinking);
+            body.append(",\"keep_alive\":\"30m\"");
+            body.append(",\"options\":{\"temperature\":").append(p.temperature)
+                .append(",\"num_predict\":").append(p.maxTokens)
+                .append(",\"num_ctx\":").append(p.contextSize)
+                .append("}");
+        } else {
+            body.append(",\"temperature\":").append(p.temperature);
+            body.append(",\"max_tokens\":").append(p.maxTokens);
+            body.append(",\"stream\":false");
+            if (!p.thinking) {
+                body.append(",\"think\":false");
+            }
         }
         body.append(",\"messages\":[");
         body.append("{\"role\":\"system\",\"content\":").append(Json.quote(systemPrompt(p, facts))).append("}");
