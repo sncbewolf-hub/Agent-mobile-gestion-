@@ -26,7 +26,19 @@ CheckExit
 CheckExit
 
 Write-Output '--- 2/8 ressources et R.java ---'
-& "$bt\aapt2.exe" compile --dir "$root\res" -o "$root\build\compiled-res.zip"
+# Les ressources sont compilees depuis une copie, pour pouvoir y poser l'icone du
+# personnage sans modifier le depot. Si icone.png existe a cote de ce script, il devient
+# l'icone de l'application a la place du dessin par defaut.
+$res="$root\build\res"
+Copy-Item -Recurse -Force "$root\res" $res
+$icone=Join-Path $root 'icone.png'
+if(Test-Path $icone){
+  Write-Output "    icone personnalisee : $icone"
+  Remove-Item -Recurse -Force "$res\mipmap-anydpi-v26"
+  New-Item -ItemType Directory -Force "$res\mipmap-xxxhdpi" | Out-Null
+  Copy-Item $icone "$res\mipmap-xxxhdpi\ic_launcher.png" -Force
+}
+& "$bt\aapt2.exe" compile --dir $res -o "$root\build\compiled-res.zip"
 CheckExit
 & "$bt\aapt2.exe" link -I $android --manifest "$root\AndroidManifest.xml" --java "$root\build\gen" -o "$root\build\unsigned.apk" "$root\build\compiled-res.zip"
 CheckExit

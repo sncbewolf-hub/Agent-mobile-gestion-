@@ -50,6 +50,14 @@ cd <depot>\compagnon
 .\build.ps1
 ```
 
+Pour que l'application porte le visage et le nom de ton personnage :
+
+- **icone** : pose une image carree nommee `icone.png` dans `compagnon\` avant le build
+  (512x512 convient). Elle remplace le dessin par defaut sur l'ecran d'accueil. Sans elle,
+  l'icone dessinee est utilisee. L'image reste sur ton PC, elle n'est pas versionnee.
+- **nom affiche** : change `app_name` dans `res\values\strings.xml`.
+- **avatar de l'ecran** : il se choisit dans l'application, sans rebuild.
+
 Meme chaine que l'agent Atlas (javac + d8 + aapt2 + zipalign + apksigner) et meme SDK
 (`D:\BEWOLF_TOOLS\atlas-mobile-sdk`). Le keystore `compagnon.keystore` est cree au premier
 build et doit etre conserve : sans lui, plus de mise a jour sur place. L'APK sort dans
