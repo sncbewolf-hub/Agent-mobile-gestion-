@@ -338,6 +338,72 @@ public final class Brain {
     }
 
     /**
+     * Consigne donnee au cerveau pour transformer une demande en francais en mots-cles
+     * anglais, la seule forme que les modeles de dessin comprennent vraiment.
+     */
+    private static final String CONSIGNE_TAGS =
+            "Tu convertis une demande d'image en mots-cles anglais pour un modele de dessin.\n"
+            + "Reponds uniquement par des mots-cles anglais separes par des virgules.\n"
+            + "Pas de phrase, pas d'explication, pas de ponctuation finale.\n"
+            + "Si la scene ne contient aucune personne, commence par: scenery, no humans.\n"
+            + "Si elle contient une personne seule, commence par: 1girl, solo. ou 1boy, solo.\n"
+            + "Garde tels quels les mots-cles deja en anglais.";
+
+    /** Requete de traduction d'une demande de dessin en mots-cles. */
+    public static String requestTags(Persona persona, String demande) {
+        Persona p = persona.normalized();
+        StringBuilder body = new StringBuilder();
+        body.append("{\"model\":").append(Json.quote(p.model));
+        body.append(",\"stream\":false");
+        body.append(",\"think\":false");
+        body.append(",\"keep_alive\":\"30m\"");
+        body.append(",\"options\":{\"temperature\":0.2,\"num_predict\":120,\"num_ctx\":")
+            .append(p.contextSize).append("}");
+        body.append(",\"messages\":[");
+        body.append("{\"role\":\"system\",\"content\":").append(Json.quote(CONSIGNE_TAGS)).append("},");
+        body.append("{\"role\":\"user\",\"content\":")
+            .append(Json.quote(demande == null ? "" : demande.trim())).append("}]}");
+        return body.toString();
+    }
+
+    /**
+     * Nettoie ce que le cerveau rend : on ne garde que la ligne de mots-cles, debarrassee
+     * des guillemets, des puces et d'une eventuelle phrase d'introduction.
+     */
+    public static String tagsPropres(String reponse) {
+        String texte = spoken(reponse);
+        if (texte.isEmpty()) {
+            return "";
+        }
+        String[] lignes = texte.split("\\r?\\n");
+        String choisie = "";
+        for (int i = 0; i < lignes.length; i++) {
+            String ligne = lignes[i].trim();
+            while (ligne.startsWith("-") || ligne.startsWith("*") || ligne.startsWith("\u2022")) {
+                ligne = ligne.substring(1).trim();
+            }
+            // La bonne ligne est celle qui ressemble a une liste : elle a des virgules.
+            if (ligne.indexOf(',') >= 0 && ligne.length() > choisie.length()) {
+                choisie = ligne;
+            }
+        }
+        if (choisie.isEmpty()) {
+            choisie = lignes[lignes.length - 1].trim();
+        }
+        choisie = choisie.replace("\"", "").replace("`", "").trim();
+        // Une introduction du type « Voici les mots-cles : a, b » perd sa partie gauche.
+        int deuxPoints = choisie.indexOf(':');
+        if (deuxPoints >= 0 && deuxPoints < choisie.length() - 1
+                && choisie.indexOf(',') > deuxPoints) {
+            choisie = choisie.substring(deuxPoints + 1).trim();
+        }
+        while (choisie.endsWith(".") || choisie.endsWith(",")) {
+            choisie = choisie.substring(0, choisie.length() - 1).trim();
+        }
+        return choisie;
+    }
+
+    /**
      * Diviseur de taille a appliquer a une photo pour que son plus grand cote passe sous
      * {@code coteMax}. Android ne sait sous-echantillonner que par puissances de deux.
      */

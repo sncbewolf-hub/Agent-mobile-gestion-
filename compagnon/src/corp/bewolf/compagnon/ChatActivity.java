@@ -489,7 +489,8 @@ public final class ChatActivity extends Activity {
         if (waiting) {
             return;
         }
-        String demande = texte == null ? "" : texte.trim();
+        final String demandeBrute = texte == null ? "" : texte.trim();
+        String demande = demandeBrute;
         if (demande.isEmpty()) {
             Toast.makeText(this, "Ecris d'abord ce qu'elle doit dessiner.",
                     Toast.LENGTH_SHORT).show();
@@ -501,8 +502,26 @@ public final class ChatActivity extends Activity {
         scrollDown();
         waiting = true;
         send.setEnabled(false);
-        status.setText("Elle dessine...");
+        status.setText("Elle cherche les mots...");
         status.setVisibility(View.VISIBLE);
+        // Les modeles de dessin ne comprennent que des mots-cles anglais : le cerveau
+        // traduit d'abord. S'il ne repond pas, la demande part telle quelle.
+        brain.toTags(persona, demande, new BrainCall.TagsListener() {
+            @Override
+            public void onTags(String tags) {
+                lancerLeDessin(tags);
+            }
+
+            @Override
+            public void onGiveUp() {
+                lancerLeDessin(demandeBrute);
+            }
+        });
+    }
+
+    /** Envoie reellement la demande au generateur, une fois les mots-cles prets. */
+    private void lancerLeDessin(String demande) {
+        status.setText("Elle dessine...");
         painter.draw(persona, demande, new PaintCall.Listener() {
             @Override
             public void onProgress(int secondes) {

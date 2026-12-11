@@ -236,6 +236,22 @@ public final class CompagnonTest {
                 + "\"subfolder\":\"\",\"type\":\"output\"}]}}}}", "xyz-1");
         check("image trouvee", "c_001.png", fini == null ? null : fini.fichier);
         check("type par defaut", "output", fini == null ? null : fini.type);
+        // --- traduction des demandes en mots-cles ---
+        Persona pourTags = new Persona();
+        String reqTags = Brain.requestTags(pourTags, "un chat roux endormi");
+        check("tags : pas de flux", true, reqTags.contains("\"stream\":false"));
+        check("tags : demande transmise", true, reqTags.contains("un chat roux endormi"));
+        check("tags : consigne presente", true, reqTags.contains("scenery, no humans"));
+        check("tags : ligne propre",
+                "scenery, no humans, mountain, sunset",
+                Brain.tagsPropres("scenery, no humans, mountain, sunset"));
+        check("tags : introduction retiree",
+                "1girl, solo, blonde hair",
+                Brain.tagsPropres("Voici les mots-cles : 1girl, solo, blonde hair."));
+        check("tags : puce et guillemets retires",
+                "cat, orange fur, sleeping",
+                Brain.tagsPropres("- \"cat, orange fur, sleeping\""));
+        check("tags : reponse vide", "", Brain.tagsPropres(""));
         check("demande reconnue", "un chat roux",
                 Painter.demandeDeDessin("Dessine un chat roux"));
         check("pronom enleve", "un chat roux",

@@ -84,6 +84,57 @@ public final class BrainCall {
         });
     }
 
+    /** Ce que rend une traduction de demande en mots-cles. */
+    public interface TagsListener {
+        /** Mots-cles obtenus, jamais vides. */
+        void onTags(String tags);
+
+        /** Traduction impossible : l'appelant se rabat sur la demande d'origine. */
+        void onGiveUp();
+    }
+
+    /**
+     * Traduit une demande en francais en mots-cles anglais, en passant par le cerveau.
+     * L'echec n'est pas une erreur a montrer : on redonne simplement la main a l'appelant.
+     */
+    public void toTags(final Persona rawPersona, final String demande,
+                       final TagsListener listener) {
+        final Persona persona = rawPersona.normalized();
+        final String body = Brain.requestTags(persona, demande);
+        final List<String> adresses = Brain.endpoints(persona);
+        workers.execute(new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 0; i < adresses.size(); i++) {
+                    Tentative essai = appeler(adresses.get(i), persona, body, false);
+                    if (!essai.reussie) {
+                        if (!essai.reseau) {
+                            break;
+                        }
+                        continue;
+                    }
+                    final String tags = Brain.tagsPropres(essai.reponse);
+                    if (tags.isEmpty()) {
+                        break;
+                    }
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            listener.onTags(tags);
+                        }
+                    });
+                    return;
+                }
+                main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        listener.onGiveUp();
+                    }
+                });
+            }
+        });
+    }
+
     /** Resultat d'une tentative sur une adresse. */
     private static final class Tentative {
         boolean reussie;
