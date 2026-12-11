@@ -44,6 +44,9 @@ public final class ChatActivity extends Activity {
     private ImageButton mic;
 
     private boolean waiting;
+    /** Bulle en cours d'ecriture pendant un flux, et ce qui en a deja ete prononce. */
+    private TextView bulleEnCours;
+    private int diteJusqua;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -178,28 +181,85 @@ public final class ChatActivity extends Activity {
         if (!previous.isEmpty()) {
             previous.remove(previous.size() - 1);
         }
+        bulleEnCours = null;
+        diteJusqua = 0;
         brain.ask(persona, store.facts(40), previous, text, new BrainCall.Listener() {
+            @Override
+            public void onChunk(String partiel) {
+                if (partiel == null || partiel.isEmpty()) {
+                    return;
+                }
+                if (bulleEnCours == null) {
+                    bulleEnCours = addBubble(false, partiel);
+                    status.setVisibility(View.GONE);
+                } else {
+                    bulleEnCours.setText(partiel);
+                }
+                scrollDown();
+                if (persona.normalized().speakReplies) {
+                    direLesPhrasesPretes(partiel);
+                }
+            }
+
             @Override
             public void onReply(String reply, List<String> memos) {
                 setWaiting(false);
-                addBubble(false, reply);
+                if (bulleEnCours != null) {
+                    bulleEnCours.setText(reply);
+                } else {
+                    addBubble(false, reply);
+                }
                 store.addTurn(new Turn(Turn.ASSISTANT, reply));
                 for (int i = 0; i < memos.size(); i++) {
                     store.addFact(memos.get(i));
                 }
                 scrollDown();
                 if (persona.normalized().speakReplies) {
-                    voice.speak(reply);
+                    if (diteJusqua == 0) {
+                        voice.speak(reply);
+                    } else if (diteJusqua < reply.length()) {
+                        voice.speakMore(reply.substring(diteJusqua));
+                    }
                 }
+                bulleEnCours = null;
+                diteJusqua = 0;
             }
 
             @Override
             public void onFailure(String message) {
                 setWaiting(false);
+                bulleEnCours = null;
+                diteJusqua = 0;
                 status.setText(message);
                 status.setVisibility(View.VISIBLE);
             }
         });
+    }
+
+    /**
+     * Dit les phrases terminees des qu'elles arrivent, sans attendre la fin de la reponse.
+     * Rien n'est prononce deux fois : seul ce qui suit {@code diteJusqua} part a la voix.
+     */
+    private void direLesPhrasesPretes(String partiel) {
+        while (diteJusqua < partiel.length()) {
+            String reste = partiel.substring(diteJusqua);
+            String phrase = Brain.phraseComplete(reste);
+            if (phrase == null) {
+                return;
+            }
+            int longueur = reste.indexOf(phrase) + phrase.length();
+            if (longueur <= 0) {
+                return;
+            }
+            if (!phrase.isEmpty()) {
+                if (diteJusqua == 0) {
+                    voice.speak(phrase);
+                } else {
+                    voice.speakMore(phrase);
+                }
+            }
+            diteJusqua += longueur;
+        }
     }
 
     private void startDictation() {
@@ -255,9 +315,9 @@ public final class ChatActivity extends Activity {
         }
     }
 
-    private void addBubble(boolean fromUser, String text) {
+    private TextView addBubble(boolean fromUser, String text) {
         if (TextUtils.isEmpty(text)) {
-            return;
+            return null;
         }
         TextView bubble = new TextView(this);
         bubble.setText(text);
@@ -276,6 +336,7 @@ public final class ChatActivity extends Activity {
         params.rightMargin = fromUser ? 0 : dp(48);
         bubble.setLayoutParams(params);
         bubbles.addView(bubble);
+        return bubble;
     }
 
     private void scrollDown() {

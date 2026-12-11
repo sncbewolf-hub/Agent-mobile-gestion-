@@ -22,6 +22,9 @@ import java.util.concurrent.Executors;
 public final class BrainCall {
 
     public interface Listener {
+        /** Texte recu jusqu'ici, pendant que la reponse s'ecrit. Jamais appele hors flux. */
+        void onChunk(String textePartiel);
+
         /** Reponse prete : texte affichable et faits a retenir. */
         void onReply(String text, List<String> memos);
 
@@ -37,6 +40,7 @@ public final class BrainCall {
         final Persona persona = rawPersona.normalized();
         final String body = Brain.request(persona, facts, history, userText);
         final List<String> adresses = Brain.endpoints(persona);
+        enCours = listener;
         workers.execute(new Runnable() {
             @Override
             public void run() {
@@ -76,6 +80,56 @@ public final class BrainCall {
         String erreur;
     }
 
+    /**
+     * Lit une reponse diffusee au fil de l'eau : une ligne JSON par morceau de texte.
+     * Chaque morceau est remonte a l'ecran des son arrivee, le texte complet est rendu
+     * a la fin pour la memoire et la relecture.
+     */
+    private Tentative lireFlux(HttpURLConnection connection) throws java.io.IOException {
+        Tentative t = new Tentative();
+        StringBuilder complet = new StringBuilder();
+        java.io.BufferedReader lecteur = new java.io.BufferedReader(
+                new java.io.InputStreamReader(connection.getInputStream(),
+                        Charset.forName("UTF-8")));
+        try {
+            String ligne;
+            while ((ligne = lecteur.readLine()) != null) {
+                String morceau = Brain.streamChunk(ligne);
+                if (morceau != null && !morceau.isEmpty()) {
+                    complet.append(morceau);
+                    publier(complet.toString());
+                }
+                if (Brain.streamFini(ligne)) {
+                    break;
+                }
+            }
+        } finally {
+            lecteur.close();
+        }
+        if (complet.length() == 0) {
+            t.erreur = "Le cerveau n'a rien dit. Verifie le modele.";
+            return t;
+        }
+        t.reussie = true;
+        t.reponse = complet.toString();
+        return t;
+    }
+
+    private void publier(final String texte) {
+        final Listener destinataire = enCours;
+        if (destinataire == null) {
+            return;
+        }
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                destinataire.onChunk(Brain.spoken(texte));
+            }
+        });
+    }
+
+    private volatile Listener enCours;
+
     private Tentative appeler(String adresse, Persona persona, String body) {
         Tentative t = new Tentative();
         HttpURLConnection connection = null;
@@ -96,6 +150,9 @@ public final class BrainCall {
                 out.close();
             }
             int code = connection.getResponseCode();
+            if (code < 400 && persona.streaming) {
+                return lireFlux(connection);
+            }
             String payload = read(code >= 400 ? connection.getErrorStream()
                     : connection.getInputStream());
             if (code >= 400) {

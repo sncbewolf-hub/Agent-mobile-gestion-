@@ -66,6 +66,14 @@ public final class Voice {
         tts.setSpeechRate(persona.voiceSpeed);
     }
 
+    /** Ajoute une phrase a la suite de ce qui est deja en train d'etre dit. */
+    public void speakMore(String text) {
+        if (text == null || text.trim().isEmpty() || !ttsReady || tts == null) {
+            return;
+        }
+        tts.speak(text, TextToSpeech.QUEUE_ADD, null, "compagnon");
+    }
+
     public void speak(String text) {
         if (text == null || text.trim().isEmpty()) {
             return;

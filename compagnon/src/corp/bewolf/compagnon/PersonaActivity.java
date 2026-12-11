@@ -44,6 +44,7 @@ public final class PersonaActivity extends Activity {
     private CheckBox memoryEnabled;
     private CheckBox thinking;
     private CheckBox ollamaNative;
+    private CheckBox streaming;
     private EditText contextSize;
     private SeekBar pitch;
     private SeekBar speed;
@@ -77,6 +78,7 @@ public final class PersonaActivity extends Activity {
         memoryEnabled = (CheckBox) findViewById(R.id.f_memory);
         thinking = (CheckBox) findViewById(R.id.f_thinking);
         ollamaNative = (CheckBox) findViewById(R.id.f_native);
+        streaming = (CheckBox) findViewById(R.id.f_streaming);
         contextSize = (EditText) findViewById(R.id.f_context);
         pitch = (SeekBar) findViewById(R.id.f_pitch);
         speed = (SeekBar) findViewById(R.id.f_speed);
@@ -191,6 +193,7 @@ public final class PersonaActivity extends Activity {
         memoryEnabled.setChecked(p.memoryEnabled);
         thinking.setChecked(p.thinking);
         ollamaNative.setChecked(p.ollamaNative);
+        streaming.setChecked(p.streaming);
         contextSize.setText(String.valueOf(p.contextSize));
         pitch.setProgress(Math.round((p.voicePitch - 0.5f) * 100f));
         speed.setProgress(Math.round((p.voiceSpeed - 0.5f) * 100f));
@@ -239,6 +242,7 @@ public final class PersonaActivity extends Activity {
         p.memoryEnabled = memoryEnabled.isChecked();
         p.thinking = thinking.isChecked();
         p.ollamaNative = ollamaNative.isChecked();
+        p.streaming = streaming.isChecked();
         p.contextSize = number(contextSize.getText().toString(), p.contextSize);
         p.voicePitch = 0.5f + pitch.getProgress() / 100f;
         p.voiceSpeed = 0.5f + speed.getProgress() / 100f;
@@ -293,6 +297,11 @@ public final class PersonaActivity extends Activity {
         testResult.setText("Appel de " + candidate.model + "...");
         brain.ask(candidate, new ArrayList<String>(), new ArrayList<Turn>(),
                 "Reponds seulement par : je suis la.", new BrainCall.Listener() {
+                    @Override
+                    public void onChunk(String partiel) {
+                        testResult.setText("Reponse en cours : " + partiel);
+                    }
+
                     @Override
                     public void onReply(String text, java.util.List<String> memos) {
                         testResult.setText("Cerveau joignable. Reponse : " + text);

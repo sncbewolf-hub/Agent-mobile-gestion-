@@ -69,6 +69,13 @@ public final class Persona {
      * A decocher pour un serveur qui n'est pas Ollama (vLLM, DashScope, OpenRouter).
      */
     public boolean ollamaNative = true;
+    /**
+     * Afficher et dire la reponse au fur et a mesure qu'elle arrive, au lieu d'attendre
+     * qu'elle soit finie. C'est ce qui fait la difference entre une compagne qui repond
+     * et une conversation : les premiers mots arrivent en une seconde meme si la phrase
+     * complete en demande quatre.
+     */
+    public boolean streaming = true;
     /** Fenetre de contexte demandee au serveur Ollama. Trop grande, elle chasse le modele de la VRAM. */
     public int contextSize = 4096;
 
@@ -97,6 +104,7 @@ public final class Persona {
         other.memoryEnabled = memoryEnabled;
         other.thinking = thinking;
         other.ollamaNative = ollamaNative;
+        other.streaming = streaming;
         other.contextSize = contextSize;
         return other;
     }
@@ -148,6 +156,7 @@ public final class Persona {
         map.put("memoryEnabled", String.valueOf(memoryEnabled));
         map.put("thinking", String.valueOf(thinking));
         map.put("ollamaNative", String.valueOf(ollamaNative));
+        map.put("streaming", String.valueOf(streaming));
         map.put("contextSize", String.valueOf(contextSize));
         return map;
     }
@@ -177,6 +186,7 @@ public final class Persona {
         p.memoryEnabled = flag(map, "memoryEnabled", p.memoryEnabled);
         p.thinking = flag(map, "thinking", p.thinking);
         p.ollamaNative = flag(map, "ollamaNative", p.ollamaNative);
+        p.streaming = flag(map, "streaming", p.streaming);
         p.contextSize = (int) decimal(map, "contextSize", p.contextSize);
         return p;
     }

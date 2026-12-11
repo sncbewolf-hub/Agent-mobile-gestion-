@@ -116,6 +116,9 @@
 
             <TextView style="@style/Section" android:text="Cerveau" />
 
+            <CheckBox android:id="@+id/f_streaming" style="@style/Case"
+                android:text="Afficher et dire la reponse au fur et a mesure (conversation plus fluide)" />
+
             <CheckBox android:id="@+id/f_native" style="@style/Case"
                 android:text="Serveur Ollama, protocole natif (recommande : reponses 6x plus rapides)" />
 

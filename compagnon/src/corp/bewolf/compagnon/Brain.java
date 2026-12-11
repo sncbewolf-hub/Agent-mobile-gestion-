@@ -85,7 +85,7 @@ public final class Brain {
         StringBuilder body = new StringBuilder();
         body.append("{\"model\":").append(Json.quote(p.model));
         if (p.ollamaNative) {
-            body.append(",\"stream\":false");
+            body.append(",\"stream\":").append(p.streaming);
             body.append(",\"think\":").append(p.thinking);
             body.append(",\"keep_alive\":\"30m\"");
             body.append(",\"options\":{\"temperature\":").append(p.temperature)
@@ -95,7 +95,7 @@ public final class Brain {
         } else {
             body.append(",\"temperature\":").append(p.temperature);
             body.append(",\"max_tokens\":").append(p.maxTokens);
-            body.append(",\"stream\":false");
+            body.append(",\"stream\":").append(p.streaming);
             if (!p.thinking) {
                 body.append(",\"think\":false");
             }
@@ -159,6 +159,94 @@ public final class Brain {
             value = Json.path(root, "error");
         }
         return value instanceof String ? (String) value : null;
+    }
+
+    /**
+     * Le morceau de texte porte par une ligne de flux, ou null si la ligne n'en contient
+     * pas. Couvre le NDJSON d'Ollama ({@code {"message":{"content":"..."}}}) et le SSE
+     * compatible OpenAI ({@code data: {"choices":[{"delta":{"content":"..."}}]}}).
+     */
+    public static String streamChunk(String ligne) {
+        if (ligne == null) {
+            return null;
+        }
+        String texte = ligne.trim();
+        if (texte.isEmpty()) {
+            return null;
+        }
+        if (texte.startsWith("data:")) {
+            texte = texte.substring(5).trim();
+            if (texte.equals("[DONE]")) {
+                return null;
+            }
+        }
+        Object root = Json.parse(texte);
+        if (root == null) {
+            return null;
+        }
+        Object valeur = Json.path(root, "message.content");
+        if (!(valeur instanceof String)) {
+            valeur = Json.path(root, "choices[0].delta.content");
+        }
+        if (!(valeur instanceof String)) {
+            valeur = Json.path(root, "response");
+        }
+        return valeur instanceof String ? (String) valeur : null;
+    }
+
+    /** Vrai quand la ligne annonce la fin du flux. */
+    public static boolean streamFini(String ligne) {
+        if (ligne == null) {
+            return false;
+        }
+        String texte = ligne.trim();
+        if (texte.startsWith("data:")) {
+            texte = texte.substring(5).trim();
+        }
+        if (texte.equals("[DONE]")) {
+            return true;
+        }
+        Object root = Json.parse(texte);
+        if (root == null) {
+            return false;
+        }
+        return Boolean.TRUE.equals(Json.path(root, "done"))
+                || Json.path(root, "choices[0].finish_reason") instanceof String;
+    }
+
+    /**
+     * La premiere phrase complete contenue dans {@code tampon}, pour la dire a voix haute
+     * sans attendre la fin de la reponse ; null tant qu'aucune phrase n'est terminee.
+     * Une ligne de memorisation n'est jamais prononcee.
+     */
+    public static String phraseComplete(String tampon) {
+        if (tampon == null) {
+            return null;
+        }
+        int coupe = -1;
+        for (int i = 0; i < tampon.length(); i++) {
+            char c = tampon.charAt(i);
+            if (c == '.' || c == '!' || c == '?' || c == '\n') {
+                // Un point suivi d'un chiffre ou colle a une abreviation n'est pas une fin.
+                if (c != '\n' && i + 1 < tampon.length() && !estSeparateur(tampon.charAt(i + 1))) {
+                    continue;
+                }
+                coupe = i;
+                break;
+            }
+        }
+        if (coupe < 0) {
+            return null;
+        }
+        String phrase = tampon.substring(0, coupe + 1).trim();
+        if (phrase.isEmpty() || phrase.contains(MEMO_TAG)) {
+            return "";
+        }
+        return phrase;
+    }
+
+    private static boolean estSeparateur(char c) {
+        return c == ' ' || c == '\n' || c == '\r' || c == '\t' || c == '"';
     }
 
     /**

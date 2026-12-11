@@ -17,6 +17,7 @@ public final class CompagnonTest {
     public static void main(String[] args) {
         json();
         persona();
+        flux();
         prompt();
         request();
         reply();
@@ -88,6 +89,39 @@ public final class CompagnonTest {
         check("carte vide toleree", new Persona().name, Persona.fromMap(null).name);
     }
 
+    /** Lecture d'une reponse diffusee morceau par morceau. */
+    private static void flux() {
+        check("morceau ollama", "Bon",
+                Brain.streamChunk("{\"message\":{\"content\":\"Bon\"},\"done\":false}"));
+        check("morceau openai", "jour",
+                Brain.streamChunk("data: {\"choices\":[{\"delta\":{\"content\":\"jour\"}}]}"));
+        check("ligne vide", null, Brain.streamChunk("   "));
+        check("fin openai", null, Brain.streamChunk("data: [DONE]"));
+        check("ligne illisible", null, Brain.streamChunk("<html>"));
+        check("fin ollama", true, Brain.streamFini("{\"message\":{\"content\":\"\"},\"done\":true}"));
+        check("pas la fin", false, Brain.streamFini("{\"message\":{\"content\":\"a\"},\"done\":false}"));
+        check("fin marqueur", true, Brain.streamFini("data: [DONE]"));
+        check("fin openai raison", true,
+                Brain.streamFini("data: {\"choices\":[{\"finish_reason\":\"stop\"}]}"));
+
+        check("phrase terminee", "Bonsoir.", Brain.phraseComplete("Bonsoir. Et toi"));
+        check("phrase incomplete", null, Brain.phraseComplete("Bonsoir et toi"));
+        check("exclamation", "Coucou !", Brain.phraseComplete("Coucou ! Ca va ?"));
+        check("question", "Ca va ?", Brain.phraseComplete("Ca va ? Oui"));
+        check("retour a la ligne", "Tiens", Brain.phraseComplete("Tiens\nautre chose"));
+        check("decimale ignoree", null, Brain.phraseComplete("Il fait 12.5 degres"));
+        check("memo non prononce", "", Brain.phraseComplete("[MEMO] un fait.\n"));
+
+        Persona p = new Persona();
+        check("flux demande par defaut", Boolean.TRUE,
+                Json.path(Json.parse(Brain.request(p, null, null, "salut")), "stream"));
+        Persona sansFlux = new Persona();
+        sansFlux.streaming = false;
+        check("flux desactivable", Boolean.FALSE,
+                Json.path(Json.parse(Brain.request(sansFlux, null, null, "salut")), "stream"));
+        check("aller-retour flux", false, Persona.fromMap(sansFlux.toMap()).streaming);
+    }
+
     private static void prompt() {
         Persona p = new Persona();
         p.name = "Ovia";
@@ -118,7 +152,7 @@ public final class CompagnonTest {
         Object root = Json.parse(body);
         check("requete valide", true, root != null);
         check("modele transmis", "qwen3:8b", Json.path(root, "model"));
-        check("flux desactive", Boolean.FALSE, Json.path(root, "stream"));
+        check("flux actif par defaut", Boolean.TRUE, Json.path(root, "stream"));
         check("systeme en tete", "system", Json.path(root, "messages[0].role"));
         check("fenetre appliquee", 6, ((List<?>) Json.path(root, "messages")).size());
         check("ancien message ecarte", "m6", Json.path(root, "messages[1].content"));
