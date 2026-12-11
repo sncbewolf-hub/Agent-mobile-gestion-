@@ -2,6 +2,8 @@ package corp.bewolf.compagnon;
 
 import android.Manifest;
 import android.app.Activity;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.ColorDrawable;
 import android.content.Intent;
@@ -10,6 +12,7 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.Base64;
 import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -23,6 +26,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,6 +35,12 @@ import java.util.List;
 public final class ChatActivity extends Activity {
 
     private static final int ASK_MIC = 41;
+    private static final int CHOISIR_PHOTO = 42;
+    /** Cote maximal envoye au modele : au-dela, l'image coute cher sans rien apporter. */
+    private static final int COTE_MAX_PHOTO = 1024;
+
+    /** Photo choisie et pas encore partie, en base64 JPEG. */
+    private String photoEnAttente;
 
     private Store store;
     private Voice voice;
@@ -95,6 +106,12 @@ public final class ChatActivity extends Activity {
                     return true;
                 }
                 return false;
+            }
+        });
+        findViewById(R.id.photo).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                choisirPhoto();
             }
         });
         mic.setOnClickListener(new View.OnClickListener() {
@@ -169,14 +186,19 @@ public final class ChatActivity extends Activity {
     }
 
     private void submit(String rawText) {
-        final String text = rawText == null ? "" : rawText.trim();
-        if (text.isEmpty() || waiting) {
+        final String photo = photoEnAttente;
+        String saisi = rawText == null ? "" : rawText.trim();
+        if ((saisi.isEmpty() && photo == null) || waiting) {
             return;
         }
+        // Une photo seule part quand meme : le modele recoit une consigne par defaut.
+        final String text = saisi.isEmpty() ? Brain.LEGENDE_PHOTO : saisi;
+        photoEnAttente = null;
+        status.setVisibility(View.GONE);
         input.setText("");
         hideKeyboard();
         voice.stopSpeaking();
-        addBubble(true, text);
+        addBubble(true, photo == null ? text : text + "\n[photo]");
         store.addTurn(new Turn(Turn.USER, text));
         scrollDown();
         setWaiting(true);
@@ -190,7 +212,7 @@ public final class ChatActivity extends Activity {
         }
         bulleEnCours = null;
         diteJusqua = 0;
-        brain.ask(persona, store.facts(40), previous, text, new BrainCall.Listener() {
+        brain.ask(persona, store.facts(40), previous, text, photo, new BrainCall.Listener() {
             @Override
             public void onChunk(String partiel) {
                 if (partiel == null || partiel.isEmpty()) {
@@ -319,6 +341,85 @@ public final class ChatActivity extends Activity {
             status.setVisibility(View.VISIBLE);
         } else {
             status.setVisibility(View.GONE);
+        }
+    }
+
+    /** Ouvre la galerie pour joindre une photo au prochain message. */
+    private void choisirPhoto() {
+        if (waiting) {
+            return;
+        }
+        Intent choix = new Intent(Intent.ACTION_GET_CONTENT);
+        choix.setType("image/*");
+        choix.addCategory(Intent.CATEGORY_OPENABLE);
+        try {
+            startActivityForResult(choix, CHOISIR_PHOTO);
+        } catch (Exception absente) {
+            Toast.makeText(this, "Aucune application de photos.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requete, int resultat, Intent donnees) {
+        super.onActivityResult(requete, resultat, donnees);
+        if (requete != CHOISIR_PHOTO || resultat != RESULT_OK || donnees == null) {
+            return;
+        }
+        Uri image = donnees.getData();
+        if (image == null) {
+            return;
+        }
+        String encodee = lirePhoto(image);
+        if (encodee == null) {
+            Toast.makeText(this, "Photo illisible.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        photoEnAttente = encodee;
+        status.setText("Photo prete. Ecris un mot ou appuie sur Envoyer.");
+        status.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * Lit la photo, la reduit sous {@link #COTE_MAX_PHOTO} et la rend en JPEG base64.
+     * La reduction se fait en deux temps : d'abord les dimensions seules, pour ne jamais
+     * charger en memoire une image de telephone en pleine resolution.
+     */
+    private String lirePhoto(Uri image) {
+        try {
+            BitmapFactory.Options mesure = new BitmapFactory.Options();
+            mesure.inJustDecodeBounds = true;
+            InputStream premier = getContentResolver().openInputStream(image);
+            if (premier == null) {
+                return null;
+            }
+            try {
+                BitmapFactory.decodeStream(premier, null, mesure);
+            } finally {
+                premier.close();
+            }
+            BitmapFactory.Options lecture = new BitmapFactory.Options();
+            lecture.inSampleSize = Brain.echellePhoto(mesure.outWidth, mesure.outHeight, COTE_MAX_PHOTO);
+            InputStream second = getContentResolver().openInputStream(image);
+            if (second == null) {
+                return null;
+            }
+            Bitmap bitmap;
+            try {
+                bitmap = BitmapFactory.decodeStream(second, null, lecture);
+            } finally {
+                second.close();
+            }
+            if (bitmap == null) {
+                return null;
+            }
+            ByteArrayOutputStream tampon = new ByteArrayOutputStream();
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 85, tampon);
+            bitmap.recycle();
+            return Base64.encodeToString(tampon.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception echec) {
+            return null;
+        } catch (OutOfMemoryError plusDePlace) {
+            return null;
         }
     }
 

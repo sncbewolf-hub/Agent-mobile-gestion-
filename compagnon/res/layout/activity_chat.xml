@@ -124,6 +124,16 @@
                 android:importantForAutofill="no" />
 
             <ImageButton
+                android:id="@+id/photo"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginLeft="8dp"
+                android:background="@drawable/bouton_sombre"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_photo"
+                android:contentDescription="Envoyer une photo" />
+
+            <ImageButton
                 android:id="@+id/mic"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
@@ -139,8 +149,8 @@
                 android:layout_height="48dp"
                 android:layout_marginLeft="8dp"
                 android:background="@drawable/bouton"
-                android:paddingLeft="20dp"
-                android:paddingRight="20dp"
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
                 android:textColor="#FFFFFFFF"
                 android:textAllCaps="false"
                 android:textSize="15sp"

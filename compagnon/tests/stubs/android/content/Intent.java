@@ -2,6 +2,7 @@ package android.content;
 import android.net.Uri;
 public class Intent {
   public static final String ACTION_OPEN_DOCUMENT="android.intent.action.OPEN_DOCUMENT";
+  public static final String ACTION_GET_CONTENT="android.intent.action.GET_CONTENT";
   public static final String CATEGORY_OPENABLE="android.intent.category.OPENABLE";
   public static final int FLAG_GRANT_READ_URI_PERMISSION=1;
   public Intent(){} public Intent(String action){} public Intent(Context from,Class<?> target){}

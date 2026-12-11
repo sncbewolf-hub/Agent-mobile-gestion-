@@ -212,6 +212,37 @@ public final class CompagnonTest {
         check("texte intact", "rien a retenir", Brain.spoken("rien a retenir"));
         check("reponse nulle", "", Brain.spoken(null));
         check("memo seul", "", Brain.spoken("[MEMO] un fait"));
+
+        // --- photo jointe au message ---
+        Persona avecPhoto = new Persona();
+        String corpsPhoto = Brain.request(avecPhoto, new ArrayList<String>(),
+                new ArrayList<Turn>(), "Regarde ca", "QUJD");
+        check("photo : image transmise en natif", true,
+                corpsPhoto.contains("\"images\":[\"QUJD\"]"));
+        check("photo : le mot de l utilisateur reste", true,
+                corpsPhoto.contains("\"content\":\"Regarde ca\""));
+        String sansMot = Brain.request(avecPhoto, new ArrayList<String>(),
+                new ArrayList<Turn>(), "", "QUJD");
+        check("photo sans mot : consigne par defaut", true,
+                sansMot.contains(Brain.LEGENDE_PHOTO));
+        check("photo sans mot : image quand meme transmise", true,
+                sansMot.contains("\"images\":[\"QUJD\"]"));
+        Persona protocoleOuvert = new Persona();
+        protocoleOuvert.ollamaNative = false;
+        String corpsOpenAI = Brain.request(protocoleOuvert, new ArrayList<String>(),
+                new ArrayList<Turn>(), "Regarde ca", "QUJD");
+        check("photo : data URI pour le protocole OpenAI", true,
+                corpsOpenAI.contains("data:image/jpeg;base64,QUJD"));
+        check("photo : pas de champ images hors Ollama", false,
+                corpsOpenAI.contains("\"images\""));
+        check("sans photo : requete inchangee", false,
+                Brain.request(avecPhoto, new ArrayList<String>(), new ArrayList<Turn>(),
+                        "Bonsoir").contains("images"));
+
+        // --- reduction de la photo avant envoi ---
+        check("photo deja petite : pas de reduction", 1, Brain.echellePhoto(800, 600, 1024));
+        check("photo de telephone : reduite", 4, Brain.echellePhoto(4000, 3000, 1024));
+        check("photo verticale : cote long pris en compte", 2, Brain.echellePhoto(1200, 2000, 1024));
         check("memo colle a la phrase", "Salut toi !",
                 Brain.spoken("Salut toi ! [MEMO] Il appelle Nova mon coeur."));
         check("fait retenu malgre la phrase devant", "Il appelle Nova mon coeur.",

@@ -37,8 +37,15 @@ public final class BrainCall {
 
     public void ask(final Persona rawPersona, final List<String> facts,
                     final List<Turn> history, final String userText, final Listener listener) {
+        ask(rawPersona, facts, history, userText, null, listener);
+    }
+
+    /** Meme appel, avec une photo jointe au message (base64, sans en-tete). */
+    public void ask(final Persona rawPersona, final List<String> facts,
+                    final List<Turn> history, final String userText, final String imageBase64,
+                    final Listener listener) {
         final Persona persona = rawPersona.normalized();
-        final String body = Brain.request(persona, facts, history, userText);
+        final String body = Brain.request(persona, facts, history, userText, imageBase64);
         final List<String> adresses = Brain.endpoints(persona);
         enCours = listener;
         workers.execute(new Runnable() {

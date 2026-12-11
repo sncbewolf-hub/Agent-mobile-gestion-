@@ -16,6 +16,9 @@ public final class Brain {
     /** Marqueur que le modele peut emettre pour retenir un fait durable. */
     public static final String MEMO_TAG = "[MEMO]";
 
+    /** Ce que l'on dit au modele quand une photo part sans un mot pour l'accompagner. */
+    public static final String LEGENDE_PHOTO = "Regarde cette photo et reagis.";
+
     private Brain() {
     }
 
@@ -81,6 +84,16 @@ public final class Brain {
      *  - compatible OpenAI (/v1/chat/completions) : pour vLLM, DashScope, OpenRouter.
      */
     public static String request(Persona persona, List<String> facts, List<Turn> history, String userText) {
+        return request(persona, facts, history, userText, null);
+    }
+
+    /**
+     * Meme requete, avec une photo jointe au dernier message. L'image est passee en base64
+     * sans en-tete : sous Ollama elle va dans {@code images}, sous le protocole OpenAI dans
+     * un contenu en deux morceaux, texte puis {@code image_url} en data URI.
+     */
+    public static String request(Persona persona, List<String> facts, List<Turn> history,
+                                 String userText, String imageBase64) {
         Persona p = persona.normalized();
         StringBuilder body = new StringBuilder();
         body.append("{\"model\":").append(Json.quote(p.model));
@@ -108,8 +121,24 @@ public final class Brain {
             body.append(",{\"role\":").append(Json.quote(turn.role))
                 .append(",\"content\":").append(Json.quote(turn.text)).append("}");
         }
-        if (userText != null && !userText.trim().isEmpty()) {
-            body.append(",{\"role\":\"user\",\"content\":").append(Json.quote(userText.trim())).append("}");
+        boolean photo = imageBase64 != null && !imageBase64.trim().isEmpty();
+        String dit = userText == null ? "" : userText.trim();
+        if (photo && dit.isEmpty()) {
+            dit = LEGENDE_PHOTO;
+        }
+        if (!dit.isEmpty()) {
+            if (!photo) {
+                body.append(",{\"role\":\"user\",\"content\":").append(Json.quote(dit)).append("}");
+            } else if (p.ollamaNative) {
+                body.append(",{\"role\":\"user\",\"content\":").append(Json.quote(dit))
+                    .append(",\"images\":[").append(Json.quote(imageBase64.trim())).append("]}");
+            } else {
+                body.append(",{\"role\":\"user\",\"content\":[")
+                    .append("{\"type\":\"text\",\"text\":").append(Json.quote(dit)).append("},")
+                    .append("{\"type\":\"image_url\",\"image_url\":{\"url\":")
+                    .append(Json.quote("data:image/jpeg;base64," + imageBase64.trim()))
+                    .append("}}]}");
+            }
         }
         body.append("]}");
         return body.toString();
@@ -306,6 +335,22 @@ public final class Brain {
             text = text.substring(0, open);
         }
         return text.trim();
+    }
+
+    /**
+     * Diviseur de taille a appliquer a une photo pour que son plus grand cote passe sous
+     * {@code coteMax}. Android ne sait sous-echantillonner que par puissances de deux.
+     */
+    public static int echellePhoto(int largeur, int hauteur, int coteMax) {
+        int cote = Math.max(largeur, hauteur);
+        int facteur = 1;
+        if (coteMax <= 0) {
+            return facteur;
+        }
+        while (cote / facteur > coteMax) {
+            facteur *= 2;
+        }
+        return facteur;
     }
 
     /** La reponse telle qu'elle doit etre affichee et prononcee : sans raisonnement ni memos. */
