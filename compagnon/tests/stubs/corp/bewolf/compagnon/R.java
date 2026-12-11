@@ -2,7 +2,7 @@ package corp.bewolf.compagnon;
 /** Stub du R genere par aapt2, pour la verification hors Android uniquement. */
 public final class R {
   public static final class layout { public static final int activity_chat=1,activity_persona=2; }
-  public static final class drawable { public static final int avatar_defaut=3,bulle_elle=4,bulle_moi=5; }
+  public static final class drawable { public static final int avatar_defaut=3,bulle_elle=4,bulle_moi=5,avatar_nova=24; }
   public static final class id {
     public static final int avatar=10,name=11,status=12,bubbles=13,scroll=14,input=15,send=16,mic=17,
       settings=18,preview=19,pick_avatar=20,clear_avatar=21,test_brain=22,test_result=23,
