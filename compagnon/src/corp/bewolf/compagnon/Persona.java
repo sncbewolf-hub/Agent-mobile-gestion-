@@ -15,7 +15,13 @@ public final class Persona {
     public static final String DEFAULT_ENDPOINT = "http://192.168.1.5:11434/api/chat";
     /** Adresse Tailscale du meme PC : utilisee des que la premiere ne repond pas. */
     public static final String DEFAULT_FALLBACK = "http://100.96.75.126:11434/api/chat";
-    public static final String DEFAULT_MODEL = "nova";
+    /**
+     * Qwen3.5-9B Uncensored « Aggressive », prepare sur le lab avec un contexte de 4096 :
+     * 5,21 Go entierement en VRAM sur les deux T600, 18,7 jetons/s, et une langue
+     * nettement plus riche que le modele de 4 milliards qu'il remplace. Le flux rend
+     * ce debit imperceptible : les premiers mots arrivent avant la fin de la phrase.
+     */
+    public static final String DEFAULT_MODEL = "nova9";
 
     public String name = "Nova";
     /** URI persistante de l'image d'avatar choisie par l'utilisateur ; vide = avatar par defaut. */
