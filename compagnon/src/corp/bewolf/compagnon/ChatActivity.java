@@ -141,16 +141,16 @@ public final class ChatActivity extends Activity {
         nameLabel.setText(p.name);
         voice.apply(p);
         if (p.avatarUri.isEmpty()) {
-            avatar.setImageResource(R.drawable.avatar_defaut);
+            avatar.setImageResource(R.drawable.avatar_nova);
             return;
         }
         try {
             avatar.setImageURI(Uri.parse(p.avatarUri));
             if (avatar.getDrawable() == null) {
-                avatar.setImageResource(R.drawable.avatar_defaut);
+                avatar.setImageResource(R.drawable.avatar_nova);
             }
         } catch (Exception unreadable) {
-            avatar.setImageResource(R.drawable.avatar_defaut);
+            avatar.setImageResource(R.drawable.avatar_nova);
         }
     }
 

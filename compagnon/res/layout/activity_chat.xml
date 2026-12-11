@@ -12,7 +12,7 @@
         android:scaleType="centerCrop"
         android:contentDescription="Avatar du personnage"
         android:background="@color/fond_ecran"
-        android:src="@drawable/avatar_defaut" />
+        android:src="@drawable/avatar_nova" />
 
     <View
         android:layout_width="match_parent"
