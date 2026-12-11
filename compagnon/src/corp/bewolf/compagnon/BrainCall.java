@@ -54,7 +54,7 @@ public final class BrainCall {
                 String dernierEchec = null;
                 for (int i = 0; i < adresses.size(); i++) {
                     String adresse = adresses.get(i);
-                    Tentative tentative = appeler(adresse, persona, body);
+                    Tentative tentative = appeler(adresse, persona, body, imageBase64 != null);
                     if (tentative.reussie) {
                         final String spoken = Brain.spoken(tentative.reponse);
                         if (spoken.isEmpty()) {
@@ -142,14 +142,22 @@ public final class BrainCall {
 
     private volatile Listener enCours;
 
-    private Tentative appeler(String adresse, Persona persona, String body) {
+    /**
+     * Une photo coute cher : le modele doit d'abord la regarder, puis ecrire plus lentement.
+     * Mesure sur le lab : pres de deux minutes pour une capture d'ecran. Le delai d'attente
+     * est donc allonge quand une image accompagne le message.
+     */
+    private static final int ATTENTE_TEXTE = 120000;
+    private static final int ATTENTE_PHOTO = 420000;
+
+    private Tentative appeler(String adresse, Persona persona, String body, boolean avecPhoto) {
         Tentative t = new Tentative();
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(adresse).openConnection();
             connection.setRequestMethod("POST");
             connection.setConnectTimeout(6000);
-            connection.setReadTimeout(120000);
+            connection.setReadTimeout(avecPhoto ? ATTENTE_PHOTO : ATTENTE_TEXTE);
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             if (!persona.apiKey.isEmpty()) {
