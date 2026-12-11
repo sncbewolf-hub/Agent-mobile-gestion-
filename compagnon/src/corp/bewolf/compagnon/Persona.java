@@ -16,7 +16,7 @@ public final class Persona {
      * une adresse ou un modele perimes survivent a la mise a jour et l'application se
      * tait sans que rien ne l'explique. Ce qui fait le personnage, lui, est conserve.
      */
-    public static final int SCHEMA = 3;
+    public static final int SCHEMA = 4;
 
     /** Valeurs par defaut d'un cerveau Qwen servi en local (Ollama, llama.cpp, vLLM, LM Studio). */
     /** Adresse du PC sur le reseau de la maison : la plus rapide quand le Wi-Fi est la. */
@@ -29,7 +29,7 @@ public final class Persona {
      * nettement plus riche que le modele de 4 milliards qu'il remplace. Le flux rend
      * ce debit imperceptible : les premiers mots arrivent avant la fin de la phrase.
      */
-    public static final String DEFAULT_MODEL = "nova9";
+    public static final String DEFAULT_MODEL = "nova";
 
     public String name = "Nova";
     /** URI persistante de l'image d'avatar choisie par l'utilisateur ; vide = avatar par defaut. */
