@@ -1,6 +1,8 @@
 package corp.bewolf.compagnon;
 
 import android.app.Activity;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.ColorDrawable;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -58,6 +60,11 @@ public final class PersonaActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        // Ceinture et bretelles : le theme declare deja une fenetre opaque, mais un
+        // fond non peint laisse voir l'ecran precedent. Ces deux lignes l'imposent au
+        // niveau de la fenetre elle-meme, quel que soit le theme effectivement applique.
+        getWindow().setBackgroundDrawable(new ColorDrawable(0xFF05050A));
+        getWindow().setFormat(PixelFormat.OPAQUE);
         setContentView(R.layout.activity_persona);
         store = new Store(this);
         brain = new BrainCall();

@@ -2,6 +2,8 @@ package corp.bewolf.compagnon;
 
 import android.Manifest;
 import android.app.Activity;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.ColorDrawable;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
@@ -51,6 +53,11 @@ public final class ChatActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        // Ceinture et bretelles : le theme declare deja une fenetre opaque, mais un
+        // fond non peint laisse voir l'ecran precedent. Ces deux lignes l'imposent au
+        // niveau de la fenetre elle-meme, quel que soit le theme effectivement applique.
+        getWindow().setBackgroundDrawable(new ColorDrawable(0xFF05050A));
+        getWindow().setFormat(PixelFormat.OPAQUE);
         setContentView(R.layout.activity_chat);
 
         store = new Store(this);
