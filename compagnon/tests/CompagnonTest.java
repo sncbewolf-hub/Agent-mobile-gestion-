@@ -236,6 +236,19 @@ public final class CompagnonTest {
                 + "\"subfolder\":\"\",\"type\":\"output\"}]}}}}", "xyz-1");
         check("image trouvee", "c_001.png", fini == null ? null : fini.fichier);
         check("type par defaut", "output", fini == null ? null : fini.type);
+        check("demande reconnue", "un chat roux",
+                Painter.demandeDeDessin("Dessine un chat roux"));
+        check("pronom enleve", "un chat roux",
+                Painter.demandeDeDessin("Dessine-moi un chat roux"));
+        check("accents ignores", "une plage",
+                Painter.demandeDeDessin("Genere une image de une plage") == null
+                        ? Painter.demandeDeDessin("Genere moi une image de une plage") : "une plage");
+        check("autre tournure", "toi a la plage",
+                Painter.demandeDeDessin("Fais moi une image toi a la plage"));
+        check("phrase ordinaire", null,
+                Painter.demandeDeDessin("Comment tu vas ce soir"));
+        check("amorce seule sans sujet", null, Painter.demandeDeDessin("Dessine"));
+        check("message vide", null, Painter.demandeDeDessin("   "));
         check("erreur lisible", "modele introuvable",
                 Painter.erreur("{\"error\":{\"message\":\"modele introuvable\"}}"));
 

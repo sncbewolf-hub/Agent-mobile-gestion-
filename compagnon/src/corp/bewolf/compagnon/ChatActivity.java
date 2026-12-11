@@ -117,12 +117,10 @@ public final class ChatActivity extends Activity {
                 choisirPhoto();
             }
         });
-        // Appui long sur le meme bouton : au lieu de montrer une image, en demander une.
-        boutonPhoto.setOnLongClickListener(new View.OnLongClickListener() {
+        findViewById(R.id.dessiner).setOnClickListener(new View.OnClickListener() {
             @Override
-            public boolean onLongClick(View view) {
-                dessiner();
-                return true;
+            public void onClick(View view) {
+                dessiner(input.getText().toString());
             }
         });
         mic.setOnClickListener(new View.OnClickListener() {
@@ -201,6 +199,15 @@ public final class ChatActivity extends Activity {
         String saisi = rawText == null ? "" : rawText.trim();
         if ((saisi.isEmpty() && photo == null) || waiting) {
             return;
+        }
+        // « Dessine-moi un chat » va au generateur, pas au cerveau : sans cela le modele
+        // repond par des mots a une demande d'image, ce qui n'aide personne.
+        if (photo == null) {
+            String dessin = Painter.demandeDeDessin(saisi);
+            if (dessin != null) {
+                dessiner(dessin);
+                return;
+            }
         }
         // Une photo seule part quand meme : le modele recoit une consigne par defaut.
         final String text = saisi.isEmpty() ? Brain.LEGENDE_PHOTO : saisi;
@@ -478,11 +485,11 @@ public final class ChatActivity extends Activity {
      * Demande un dessin au generateur, a partir de ce qui est ecrit dans le champ.
      * Le texte reste visible comme une demande de l'utilisateur, l'image arrive apres.
      */
-    private void dessiner() {
+    private void dessiner(String texte) {
         if (waiting) {
             return;
         }
-        String demande = input.getText().toString().trim();
+        String demande = texte == null ? "" : texte.trim();
         if (demande.isEmpty()) {
             Toast.makeText(this, "Ecris d'abord ce qu'elle doit dessiner.",
                     Toast.LENGTH_SHORT).show();

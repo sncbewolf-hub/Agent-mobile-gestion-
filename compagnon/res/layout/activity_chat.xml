@@ -125,19 +125,29 @@
 
             <ImageButton
                 android:id="@+id/photo"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginLeft="8dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginLeft="6dp"
                 android:background="@drawable/bouton_sombre"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_photo"
                 android:contentDescription="Envoyer une photo" />
 
             <ImageButton
+                android:id="@+id/dessiner"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginLeft="6dp"
+                android:background="@drawable/bouton_sombre"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_pinceau"
+                android:contentDescription="Lui demander un dessin" />
+
+            <ImageButton
                 android:id="@+id/mic"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginLeft="8dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginLeft="6dp"
                 android:background="@drawable/bouton_sombre"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_micro"
@@ -146,11 +156,11 @@
             <Button
                 android:id="@+id/send"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_marginLeft="8dp"
+                android:layout_height="44dp"
+                android:layout_marginLeft="6dp"
                 android:background="@drawable/bouton"
-                android:paddingLeft="14dp"
-                android:paddingRight="14dp"
+                android:paddingLeft="12dp"
+                android:paddingRight="12dp"
                 android:textColor="#FFFFFFFF"
                 android:textAllCaps="false"
                 android:textSize="15sp"

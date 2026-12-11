@@ -22,6 +22,67 @@ public final class Painter {
     private Painter() {
     }
 
+    /** Tournures qui annoncent une demande de dessin plutot qu'une phrase a dire. */
+    private static final String[] AMORCES = {
+        "dessine", "dessin de", "dessin d'", "fais moi une image", "fais-moi une image",
+        "fais moi un dessin", "fais-moi un dessin", "montre moi une image",
+        "montre-moi une image", "genere une image", "genere moi une image",
+        "une image de", "une photo de toi en", "image de"
+    };
+
+    /**
+     * La demande a dessiner contenue dans un message, ou null si le message n'en est pas une.
+     * Les accents et la casse sont ignores : on compare sur une forme simplifiee.
+     */
+    public static String demandeDeDessin(String message) {
+        if (message == null) {
+            return null;
+        }
+        String brut = message.trim();
+        if (brut.isEmpty()) {
+            return null;
+        }
+        String simple = sansAccents(brut).toLowerCase();
+        for (int i = 0; i < AMORCES.length; i++) {
+            String amorce = AMORCES[i];
+            if (!simple.startsWith(amorce)) {
+                continue;
+            }
+            String reste = brut.substring(amorce.length()).trim();
+            while (reste.startsWith(":") || reste.startsWith("-") || reste.startsWith(",")) {
+                reste = reste.substring(1).trim();
+            }
+            // « dessine-moi un chat » : on enleve aussi le pronom colle a l'amorce.
+            String resteSimple = sansAccents(reste).toLowerCase();
+            for (String pronom : new String[] {"moi", "nous", "lui"}) {
+                if (resteSimple.startsWith(pronom + " ")) {
+                    reste = reste.substring(pronom.length()).trim();
+                    break;
+                }
+            }
+            return reste.isEmpty() ? null : reste;
+        }
+        return null;
+    }
+
+    /** Forme comparable d'un texte : sans accents, pour que « génère » vaille « genere ». */
+    static String sansAccents(String texte) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < texte.length(); i++) {
+            char c = texte.charAt(i);
+            switch (c) {
+                case '\u00e0': case '\u00e2': case '\u00e4': out.append('a'); break;
+                case '\u00e9': case '\u00e8': case '\u00ea': case '\u00eb': out.append('e'); break;
+                case '\u00ee': case '\u00ef': out.append('i'); break;
+                case '\u00f4': case '\u00f6': out.append('o'); break;
+                case '\u00f9': case '\u00fb': case '\u00fc': out.append('u'); break;
+                case '\u00e7': out.append('c'); break;
+                default: out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
     /** Racine du serveur, sans barre oblique finale. */
     public static String racine(String serveur) {
         String net = serveur == null ? "" : serveur.trim();
