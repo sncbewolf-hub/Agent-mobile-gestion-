@@ -50,12 +50,17 @@ public final class BrainCall {
                     Tentative tentative = appeler(adresse, persona, body);
                     if (tentative.reussie) {
                         final String spoken = Brain.spoken(tentative.reponse);
+                        if (spoken.isEmpty()) {
+                            // Mieux vaut le dire que laisser une bulle muette a l'ecran.
+                            fail(listener, "Le cerveau n'a rien dit d'affichable. Reformule.");
+                            return;
+                        }
                         final List<String> memos = persona.memoryEnabled
                                 ? Brain.memos(tentative.reponse) : new ArrayList<String>();
                         main.post(new Runnable() {
                             @Override
                             public void run() {
-                                listener.onReply(spoken.isEmpty() ? "..." : spoken, memos);
+                                listener.onReply(spoken, memos);
                             }
                         });
                         return;

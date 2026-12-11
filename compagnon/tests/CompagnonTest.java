@@ -212,6 +212,12 @@ public final class CompagnonTest {
         check("texte intact", "rien a retenir", Brain.spoken("rien a retenir"));
         check("reponse nulle", "", Brain.spoken(null));
         check("memo seul", "", Brain.spoken("[MEMO] un fait"));
+        check("memo colle a la phrase", "Salut toi !",
+                Brain.spoken("Salut toi ! [MEMO] Il appelle Nova mon coeur."));
+        check("fait retenu malgre la phrase devant", "Il appelle Nova mon coeur.",
+                Brain.memos("Salut toi ! [MEMO] Il appelle Nova mon coeur.").get(0));
+        check("deux phrases puis memo colle", "Salut.\nCa va ?",
+                Brain.spoken("Salut.\nCa va ? [MEMO] un fait"));
         check("raisonnement retire", "Bonsoir.",
                 Brain.spoken("<think>elle hesite</think>\nBonsoir."));
         check("raisonnement multiligne", "Bonsoir.",

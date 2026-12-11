@@ -313,16 +313,24 @@ public final class Brain {
         if (reply == null) {
             return "";
         }
-        String[] lines = withoutThinking(reply).split("\\r?\\n");
+        String base = withoutThinking(reply);
+        String[] lines = base.split("\\r?\\n");
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < lines.length; i++) {
-            if (lines[i].contains(MEMO_TAG)) {
+            String ligne = lines[i];
+            int tag = ligne.indexOf(MEMO_TAG);
+            if (tag >= 0) {
+                // Le modele colle parfois le memo a la suite de sa phrase : on ne jette
+                // que le memo, jamais la phrase qui le precede sur la meme ligne.
+                ligne = ligne.substring(0, tag);
+            }
+            if (ligne.trim().isEmpty()) {
                 continue;
             }
             if (out.length() > 0) {
                 out.append('\n');
             }
-            out.append(lines[i]);
+            out.append(ligne);
         }
         return out.toString().trim();
     }
