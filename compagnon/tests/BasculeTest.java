@@ -91,7 +91,8 @@ public final class BasculeTest {
             Resultat r = appeler(p);
             check("corps : reponse lue", "ok", r.texte);
             String corps = recu.get();
-            check("corps : modele", true, corps.contains("\"model\":\"nova\""));
+            check("corps : modele", true,
+                    corps.contains("\"model\":\"" + Persona.DEFAULT_MODEL + "\""));
             check("corps : reflexion coupee", true, corps.contains("\"think\":false"));
             check("corps : flux desactivable", true, corps.contains("\"stream\":false"));
             check("corps : contexte", true, corps.contains("\"num_ctx\":4096"));
