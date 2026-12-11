@@ -23,6 +23,8 @@ public final class Persona {
     public static final String DEFAULT_ENDPOINT = "http://192.168.1.5:11434/api/chat";
     /** Generateur d'images par defaut : ComfyUI sur le meme poste que le cerveau. */
     public static final String DEFAULT_IMAGE_SERVER = "http://192.168.1.5:8188";
+    /** Modele de dessin installe par defaut ; tout autre fichier de models/checkpoints convient. */
+    public static final String DEFAULT_IMAGE_MODEL = "Illustrious-XL-v0.1.safetensors";
     /** Adresse Tailscale du meme PC : utilisee des que la premiere ne repond pas. */
     public static final String DEFAULT_FALLBACK = "http://100.96.75.126:11434/api/chat";
     /**
@@ -101,7 +103,7 @@ public final class Persona {
      */
     public String imageServer = DEFAULT_IMAGE_SERVER;
     /** Nom du fichier de modele a charger pour dessiner, tel qu'il est dans models/checkpoints. */
-    public String imageModel = "";
+    public String imageModel = DEFAULT_IMAGE_MODEL;
 
     public Persona() {
     }
