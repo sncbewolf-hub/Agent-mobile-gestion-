@@ -66,7 +66,24 @@ public final class Store extends SQLiteOpenHelper {
                 map.put(entry.getKey(), String.valueOf(entry.getValue()));
             }
         }
-        return Persona.fromMap(map);
+        Persona lu = Persona.fromMap(map);
+        int schema = 0;
+        try {
+            schema = Integer.parseInt(map.get("schema") == null ? "0" : map.get("schema"));
+        } catch (NumberFormatException illisible) {
+            schema = 0;
+        }
+        if (all.isEmpty()) {
+            return lu;
+        }
+        if (schema < Persona.SCHEMA) {
+            // Mise a jour depuis une version precedente : les reglages techniques
+            // repartent de zero, le personnage est garde.
+            Persona neuf = Persona.migrated(lu);
+            savePersona(neuf);
+            return neuf;
+        }
+        return lu;
     }
 
     public void savePersona(Persona persona) {

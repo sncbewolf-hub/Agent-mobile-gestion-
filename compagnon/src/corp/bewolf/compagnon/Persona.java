@@ -10,6 +10,14 @@ import java.util.Map;
  */
 public final class Persona {
 
+    /**
+     * Version des reglages enregistres. Quand elle augmente, les reglages techniques
+     * d'une installation precedente sont remis a neuf au premier demarrage : sans cela,
+     * une adresse ou un modele perimes survivent a la mise a jour et l'application se
+     * tait sans que rien ne l'explique. Ce qui fait le personnage, lui, est conserve.
+     */
+    public static final int SCHEMA = 3;
+
     /** Valeurs par defaut d'un cerveau Qwen servi en local (Ollama, llama.cpp, vLLM, LM Studio). */
     /** Adresse du PC sur le reseau de la maison : la plus rapide quand le Wi-Fi est la. */
     public static final String DEFAULT_ENDPOINT = "http://192.168.1.5:11434/api/chat";
@@ -140,6 +148,29 @@ public final class Persona {
         return out;
     }
 
+    /**
+     * Reprend l'identite du personnage et remet les reglages techniques a leurs valeurs
+     * du jour : adresse, secours, modele, contexte, longueur, protocole, flux, reflexion.
+     */
+    public static Persona migrated(Persona ancien) {
+        Persona neuf = new Persona();
+        if (ancien == null) {
+            return neuf;
+        }
+        neuf.name = ancien.name;
+        neuf.avatarUri = ancien.avatarUri;
+        neuf.character = ancien.character;
+        neuf.aboutUser = ancien.aboutUser;
+        neuf.greeting = ancien.greeting;
+        neuf.voiceLanguage = ancien.voiceLanguage;
+        neuf.voicePitch = ancien.voicePitch;
+        neuf.voiceSpeed = ancien.voiceSpeed;
+        neuf.speakReplies = ancien.speakReplies;
+        neuf.memoryEnabled = ancien.memoryEnabled;
+        neuf.apiKey = ancien.apiKey;
+        return neuf;
+    }
+
     /** Representation plate pour SharedPreferences, et pour l'export ou l'import d'un personnage. */
     public Map<String, String> toMap() {
         Map<String, String> map = new LinkedHashMap<String, String>();
@@ -160,6 +191,7 @@ public final class Persona {
         map.put("maxTokens", String.valueOf(maxTokens));
         map.put("historyTurns", String.valueOf(historyTurns));
         map.put("memoryEnabled", String.valueOf(memoryEnabled));
+        map.put("schema", String.valueOf(SCHEMA));
         map.put("thinking", String.valueOf(thinking));
         map.put("ollamaNative", String.valueOf(ollamaNative));
         map.put("streaming", String.valueOf(streaming));

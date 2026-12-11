@@ -81,6 +81,25 @@ public final class CompagnonTest {
         check("aller-retour voix", p.speakReplies, relu.speakReplies);
         check("aller-retour historique", p.historyTurns, relu.historyTurns);
 
+        Persona vieux = new Persona();
+        vieux.name = "Ovia";
+        vieux.character = "Tu es espiegle.";
+        vieux.avatarUri = "content://image/42";
+        vieux.endpoint = "http://192.168.1.10:11434/v1/chat/completions";
+        vieux.model = "qwen3:4b";
+        vieux.streaming = false;
+        vieux.maxTokens = 512;
+        Persona migre = Persona.migrated(vieux);
+        check("migration : nom garde", "Ovia", migre.name);
+        check("migration : caractere garde", "Tu es espiegle.", migre.character);
+        check("migration : avatar garde", "content://image/42", migre.avatarUri);
+        check("migration : adresse remise a neuf", Persona.DEFAULT_ENDPOINT, migre.endpoint);
+        check("migration : modele remis a neuf", Persona.DEFAULT_MODEL, migre.model);
+        check("migration : flux reactive", true, migre.streaming);
+        check("migration : longueur remise a neuf", new Persona().maxTokens, migre.maxTokens);
+        check("migration : rien a migrer", new Persona().name, Persona.migrated(null).name);
+        check("schema enregistre", String.valueOf(Persona.SCHEMA), vieux.toMap().get("schema"));
+
         java.util.Map<String, String> casse = new java.util.HashMap<String, String>();
         casse.put("voicePitch", "abc");
         casse.put("historyTurns", "");
