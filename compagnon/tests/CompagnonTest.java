@@ -1,0 +1,273 @@
+import corp.bewolf.compagnon.Brain;
+import corp.bewolf.compagnon.Json;
+import corp.bewolf.compagnon.Persona;
+import corp.bewolf.compagnon.Turn;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+/** Verifications de la logique pure : JSON, personnage, prompt, requete, reponse, memoire. */
+public final class CompagnonTest {
+
+    private static int checks;
+    private static int failures;
+
+    public static void main(String[] args) {
+        json();
+        persona();
+        flux();
+        prompt();
+        request();
+        reply();
+        memory();
+        System.out.println(checks + " verifications, " + failures + " echec(s)");
+        if (failures > 0) {
+            System.exit(1);
+        }
+    }
+
+    private static void json() {
+        check("guillemets echappes", "\"il a dit \\\"oui\\\"\"", Json.quote("il a dit \"oui\""));
+        check("retour a la ligne echappe", "\"a\\nb\"", Json.quote("a\nb"));
+        check("barre oblique inverse", "\"c:\\\\x\"", Json.quote("c:\\x"));
+        check("caractere de controle", "\"\\u0001\"", Json.quote("\u0001"));
+        check("null", "null", Json.quote(null));
+
+        Object root = Json.parse("{\"a\":{\"b\":[1,{\"c\":\"ok\"}]},\"d\":true,\"e\":null}");
+        check("chemin imbrique", "ok", Json.path(root, "a.b[1].c"));
+        check("booleen", Boolean.TRUE, Json.path(root, "d"));
+        check("valeur nulle", null, Json.path(root, "e"));
+        check("cle absente", null, Json.path(root, "a.z"));
+        check("index hors bornes", null, Json.path(root, "a.b[9]"));
+        check("chemin sur un texte", null, Json.path(root, "d.x"));
+        check("nombre", Double.valueOf(1), Json.path(root, "a.b[0]"));
+        check("texte unicode", "é", Json.path(Json.parse("{\"k\":\"\\u00e9\"}"), "k"));
+        check("json invalide", null, Json.parse("{pas du json"));
+        check("json vide", null, Json.parse(""));
+        check("tableau vide", 0, ((List<?>) Json.parse("[]")).size());
+        check("objet vide", 0, ((Map<?, ?>) Json.parse("{ }")).size());
+        check("aller-retour", "a\"b\nc", Json.path(Json.parse("{\"k\":" + Json.quote("a\"b\nc") + "}"), "k"));
+        check("valeur par defaut", "absent", Json.stringAt(root, "a.z", "absent"));
+    }
+
+    private static void persona() {
+        Persona p = new Persona();
+        p.name = "  Ovia  ";
+        p.voicePitch = 9f;
+        p.voiceSpeed = 0.1f;
+        p.temperature = -3f;
+        p.historyTurns = 500;
+        p.maxTokens = 2;
+        p.endpoint = "   ";
+        Persona n = p.normalized();
+        check("nom nettoye", "Ovia", n.name);
+        check("hauteur bornee", 2.0f, n.voicePitch);
+        check("vitesse bornee", 0.5f, n.voiceSpeed);
+        check("temperature bornee", 0.0f, n.temperature);
+        check("historique borne", 60, n.historyTurns);
+        check("jetons bornes", 64, n.maxTokens);
+        check("adresse par defaut", Persona.DEFAULT_ENDPOINT, n.endpoint);
+        check("source intacte", "  Ovia  ", p.name);
+
+        Persona copie = p.copy();
+        copie.name = "autre";
+        check("copie independante", "  Ovia  ", p.name);
+
+        Persona relu = Persona.fromMap(p.toMap());
+        check("aller-retour nom", p.name, relu.name);
+        check("aller-retour modele", p.model, relu.model);
+        check("aller-retour voix", p.speakReplies, relu.speakReplies);
+        check("aller-retour historique", p.historyTurns, relu.historyTurns);
+
+        Persona vieux = new Persona();
+        vieux.name = "Ovia";
+        vieux.character = "Tu es espiegle.";
+        vieux.avatarUri = "content://image/42";
+        vieux.endpoint = "http://192.168.1.10:11434/v1/chat/completions";
+        vieux.model = "qwen3:4b";
+        vieux.streaming = false;
+        vieux.maxTokens = 512;
+        Persona migre = Persona.migrated(vieux);
+        check("migration : nom garde", "Ovia", migre.name);
+        check("migration : caractere garde", "Tu es espiegle.", migre.character);
+        check("migration : avatar garde", "content://image/42", migre.avatarUri);
+        check("migration : adresse remise a neuf", Persona.DEFAULT_ENDPOINT, migre.endpoint);
+        check("migration : modele remis a neuf", Persona.DEFAULT_MODEL, migre.model);
+        check("migration : flux reactive", true, migre.streaming);
+        check("migration : longueur remise a neuf", new Persona().maxTokens, migre.maxTokens);
+        check("migration : rien a migrer", new Persona().name, Persona.migrated(null).name);
+        check("schema enregistre", String.valueOf(Persona.SCHEMA), vieux.toMap().get("schema"));
+
+        java.util.Map<String, String> casse = new java.util.HashMap<String, String>();
+        casse.put("voicePitch", "abc");
+        casse.put("historyTurns", "");
+        Persona secours = Persona.fromMap(casse);
+        check("valeur illisible ignoree", new Persona().voicePitch, secours.voicePitch);
+        check("carte vide toleree", new Persona().name, Persona.fromMap(null).name);
+    }
+
+    /** Lecture d'une reponse diffusee morceau par morceau. */
+    private static void flux() {
+        check("morceau ollama", "Bon",
+                Brain.streamChunk("{\"message\":{\"content\":\"Bon\"},\"done\":false}"));
+        check("morceau openai", "jour",
+                Brain.streamChunk("data: {\"choices\":[{\"delta\":{\"content\":\"jour\"}}]}"));
+        check("ligne vide", null, Brain.streamChunk("   "));
+        check("fin openai", null, Brain.streamChunk("data: [DONE]"));
+        check("ligne illisible", null, Brain.streamChunk("<html>"));
+        check("fin ollama", true, Brain.streamFini("{\"message\":{\"content\":\"\"},\"done\":true}"));
+        check("pas la fin", false, Brain.streamFini("{\"message\":{\"content\":\"a\"},\"done\":false}"));
+        check("fin marqueur", true, Brain.streamFini("data: [DONE]"));
+        check("fin openai raison", true,
+                Brain.streamFini("data: {\"choices\":[{\"finish_reason\":\"stop\"}]}"));
+
+        check("phrase terminee", "Bonsoir.", Brain.phraseComplete("Bonsoir. Et toi"));
+        check("phrase incomplete", null, Brain.phraseComplete("Bonsoir et toi"));
+        check("exclamation", "Coucou !", Brain.phraseComplete("Coucou ! Ca va ?"));
+        check("question", "Ca va ?", Brain.phraseComplete("Ca va ? Oui"));
+        check("retour a la ligne", "Tiens", Brain.phraseComplete("Tiens\nautre chose"));
+        check("decimale ignoree", null, Brain.phraseComplete("Il fait 12.5 degres"));
+        check("memo non prononce", "", Brain.phraseComplete("[MEMO] un fait.\n"));
+
+        Persona p = new Persona();
+        check("flux demande par defaut", Boolean.TRUE,
+                Json.path(Json.parse(Brain.request(p, null, null, "salut")), "stream"));
+        Persona sansFlux = new Persona();
+        sansFlux.streaming = false;
+        check("flux desactivable", Boolean.FALSE,
+                Json.path(Json.parse(Brain.request(sansFlux, null, null, "salut")), "stream"));
+        check("aller-retour flux", false, Persona.fromMap(sansFlux.toMap()).streaming);
+    }
+
+    private static void prompt() {
+        Persona p = new Persona();
+        p.name = "Ovia";
+        p.character = "Tu es taquine.";
+        p.aboutUser = "Il s'appelle Sigma.";
+        String texte = Brain.systemPrompt(p, Arrays.asList("Il aime les motos."));
+        check("nom dans le prompt", true, texte.startsWith("Tu es Ovia."));
+        check("caractere injecte", true, texte.contains("Tu es taquine."));
+        check("utilisateur injecte", true, texte.contains("Sigma"));
+        check("fait injecte", true, texte.contains("- Il aime les motos."));
+        check("consigne de memoire", true, texte.contains(Brain.MEMO_TAG));
+
+        p.memoryEnabled = false;
+        check("memoire desactivee", false, Brain.systemPrompt(p, null).contains(Brain.MEMO_TAG));
+        check("sans faits", false, Brain.systemPrompt(p, new ArrayList<String>()).contains("souviens"));
+    }
+
+    private static void request() {
+        Persona p = new Persona();
+        p.model = "qwen3:8b";
+        p.historyTurns = 4;
+        List<Turn> histoire = new ArrayList<Turn>();
+        for (int i = 0; i < 10; i++) {
+            histoire.add(new Turn(i % 2 == 0 ? Turn.USER : Turn.ASSISTANT, "m" + i));
+        }
+        histoire.add(new Turn(Turn.USER, "   "));
+        String body = Brain.request(p, null, histoire, "  salut  ");
+        Object root = Json.parse(body);
+        check("requete valide", true, root != null);
+        check("modele transmis", "qwen3:8b", Json.path(root, "model"));
+        check("flux actif par defaut", Boolean.TRUE, Json.path(root, "stream"));
+        check("systeme en tete", "system", Json.path(root, "messages[0].role"));
+        check("fenetre appliquee", 6, ((List<?>) Json.path(root, "messages")).size());
+        check("ancien message ecarte", "m6", Json.path(root, "messages[1].content"));
+        check("message vide ignore", "salut", Json.path(root, "messages[5].content"));
+        check("question nettoyee", "user", Json.path(root, "messages[5].role"));
+
+        String avecGuillemets = Brain.request(p, null, null, "il a dit \"non\"\net parti");
+        check("echappement dans la requete", "il a dit \"non\"\net parti",
+                Json.path(Json.parse(avecGuillemets), "messages[1].content"));
+        check("historique nul tolere", 2, ((List<?>) Json.path(Json.parse(avecGuillemets), "messages")).size());
+        check("fenetre minimale", 2, Brain.window(histoire, 0).size());
+    }
+
+    private static void reply() {
+        check("forme openai", "bonjour",
+                Brain.reply("{\"choices\":[{\"message\":{\"content\":\"bonjour\"}}]}"));
+        check("forme ollama native", "salut",
+                Brain.reply("{\"message\":{\"content\":\"salut\"}}"));
+        check("forme completions", "texte",
+                Brain.reply("{\"choices\":[{\"text\":\"texte\"}]}"));
+        check("forme generate", "coucou", Brain.reply("{\"response\":\"coucou\"}"));
+        check("reponse inconnue", null, Brain.reply("{\"autre\":1}"));
+        check("reponse illisible", null, Brain.reply("<html>erreur 502</html>"));
+        check("erreur serveur", "model not found",
+                Brain.errorMessage("{\"error\":{\"message\":\"model not found\"}}"));
+        check("erreur texte", "pas de cle", Brain.errorMessage("{\"error\":\"pas de cle\"}"));
+        check("pas d'erreur", null, Brain.errorMessage("{\"choices\":[]}"));
+    }
+
+    private static void memory() {
+        String brut = "Ca me fait plaisir.\n[MEMO] Il part a Lyon vendredi.\n[MEMO]: Il aime le cafe serre.";
+        check("deux faits retenus", 2, Brain.memos(brut).size());
+        check("fait nettoye", "Il part a Lyon vendredi.", Brain.memos(brut).get(0));
+        check("deux-points retire", "Il aime le cafe serre.", Brain.memos(brut).get(1));
+        check("texte affiche sans memo", "Ca me fait plaisir.", Brain.spoken(brut));
+        check("memo vide ignore", 0, Brain.memos("texte\n[MEMO]   ").size());
+        check("sans memo", 0, Brain.memos("rien a retenir").size());
+        check("texte intact", "rien a retenir", Brain.spoken("rien a retenir"));
+        check("reponse nulle", "", Brain.spoken(null));
+        check("memo seul", "", Brain.spoken("[MEMO] un fait"));
+        check("raisonnement retire", "Bonsoir.",
+                Brain.spoken("<think>elle hesite</think>\nBonsoir."));
+        check("raisonnement multiligne", "Bonsoir.",
+                Brain.spoken("<think>\nligne 1\nligne 2\n</think>\nBonsoir."));
+        check("fermeture orpheline", "Bonsoir.", Brain.spoken("raisonnement</think>\nBonsoir."));
+        check("ouverture sans fin", "Bonsoir.", Brain.spoken("Bonsoir.\n<think>coupe"));
+        check("memo hors raisonnement", 1,
+                Brain.memos("<think>[MEMO] faux</think>\n[MEMO] vrai fait").size());
+        check("memo du raisonnement ignore", "vrai fait",
+                Brain.memos("<think>[MEMO] faux</think>\n[MEMO] vrai fait").get(0));
+        check("sans balise", "Bonsoir.", Brain.withoutThinking("Bonsoir."));
+
+        Persona sansReflexion = new Persona();
+        Object natif = Json.parse(Brain.request(sansReflexion, null, null, "salut"));
+        check("reflexion coupee par defaut", Boolean.FALSE, Json.path(natif, "think"));
+        check("contexte impose", Double.valueOf(4096), Json.path(natif, "options.num_ctx"));
+        check("longueur imposee", Double.valueOf(300), Json.path(natif, "options.num_predict"));
+        check("modele garde en memoire", "30m", Json.path(natif, "keep_alive"));
+        check("pas de max_tokens en natif", null, Json.path(natif, "max_tokens"));
+        Persona avecReflexion = new Persona();
+        avecReflexion.thinking = true;
+        check("reflexion laissee si demandee", Boolean.TRUE,
+                Json.path(Json.parse(Brain.request(avecReflexion, null, null, "salut")), "think"));
+        Persona ouvert = new Persona();
+        ouvert.ollamaNative = false;
+        Object openai = Json.parse(Brain.request(ouvert, null, null, "salut"));
+        check("mode OpenAI : max_tokens", Double.valueOf(300), Json.path(openai, "max_tokens"));
+        check("mode OpenAI : pas d options", null, Json.path(openai, "options"));
+        check("aller-retour mode natif", false, Persona.fromMap(ouvert.toMap()).ollamaNative);
+
+        Persona deux = new Persona();
+        check("deux adresses par defaut", 2, Brain.endpoints(deux).size());
+        check("adresse principale d abord", Persona.DEFAULT_ENDPOINT, Brain.endpoints(deux).get(0));
+        check("secours ensuite", Persona.DEFAULT_FALLBACK, Brain.endpoints(deux).get(1));
+        Persona seule = new Persona();
+        seule.fallbackEndpoint = "   ";
+        check("secours vide ignore", 1, Brain.endpoints(seule).size());
+        Persona identique = new Persona();
+        identique.fallbackEndpoint = identique.endpoint;
+        check("secours identique ignore", 1, Brain.endpoints(identique).size());
+        check("aller-retour secours", Persona.DEFAULT_FALLBACK,
+                Persona.fromMap(deux.toMap()).fallbackEndpoint);
+        check("aller-retour reflexion", true,
+                Persona.fromMap(avecReflexion.toMap()).thinking);
+        check("contenu vide remplace par la reflexion", "elle hesite",
+                Brain.reply("{\"choices\":[{\"message\":{\"content\":\"\",\"reasoning_content\":\"elle hesite\"}}]}"));
+        check("contenu vide sans reflexion", "",
+                Brain.reply("{\"choices\":[{\"message\":{\"content\":\"\"}}]}"));
+    }
+
+    private static void check(String label, Object expected, Object actual) {
+        checks++;
+        boolean ok = expected == null ? actual == null : expected.equals(actual);
+        if (!ok) {
+            failures++;
+            System.out.println("ECHEC  " + label + " : attendu <" + expected + ">, obtenu <" + actual + ">");
+        }
+    }
+}

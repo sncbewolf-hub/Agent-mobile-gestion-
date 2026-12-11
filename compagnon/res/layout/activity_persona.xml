@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ecran Personnage : identite, voix, cerveau et memoire. Rien n'est enregistre avant validation. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/fond_ecran"
+    android:fitsSystemWindows="true">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView style="@style/Section" android:layout_marginTop="4dp" android:text="Apparence" />
+
+            <ImageView
+                android:id="@+id/preview"
+                android:layout_width="match_parent"
+                android:layout_height="220dp"
+                android:layout_marginTop="10dp"
+                android:scaleType="centerCrop"
+                android:contentDescription="Apercu de l'avatar"
+                android:src="@drawable/avatar_defaut" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="10dp">
+
+                <Button
+                    android:id="@+id/pick_avatar"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bouton_sombre"
+                    android:textAllCaps="false"
+                    android:textColor="#FFF2F2F7"
+                    android:text="Choisir une image" />
+
+                <Button
+                    android:id="@+id/clear_avatar"
+                    android:layout_width="wrap_content"
+                    android:layout_height="46dp"
+                    android:layout_marginLeft="8dp"
+                    android:background="@drawable/bouton_sombre"
+                    android:paddingLeft="18dp"
+                    android:paddingRight="18dp"
+                    android:textAllCaps="false"
+                    android:textColor="#FFF2F2F7"
+                    android:text="Defaut" />
+            </LinearLayout>
+
+            <TextView style="@style/Libelle" android:text="Nom" />
+            <EditText android:id="@+id/f_name" style="@style/Champ"
+                android:inputType="textCapWords" android:hint="Son prenom" />
+
+            <TextView style="@style/Libelle" android:text="Premiere phrase" />
+            <EditText android:id="@+id/f_greeting" style="@style/Champ"
+                android:inputType="textCapSentences|textMultiLine" android:maxLines="3"
+                android:hint="Ce qu'elle dit quand la conversation est vide" />
+
+            <TextView style="@style/Section" android:text="Caractere" />
+
+            <TextView style="@style/Libelle"
+                android:text="Qui elle est, comment elle parle, ce qu'elle aime" />
+            <EditText android:id="@+id/f_character" style="@style/Champ"
+                android:inputType="textCapSentences|textMultiLine"
+                android:minLines="5" android:gravity="top" />
+
+            <TextView style="@style/Libelle" android:text="Ce qu'elle sait de toi" />
+            <EditText android:id="@+id/f_about" style="@style/Champ"
+                android:inputType="textCapSentences|textMultiLine"
+                android:minLines="3" android:gravity="top"
+                android:hint="Prenom, gouts, habitudes" />
+
+            <TextView style="@style/Section" android:text="Voix" />
+
+            <CheckBox android:id="@+id/f_speak" style="@style/Case"
+                android:text="Dire les reponses a voix haute" />
+
+            <TextView style="@style/Libelle" android:text="Langue de la voix et de la dictee" />
+            <EditText android:id="@+id/f_language" style="@style/Champ"
+                android:inputType="text" android:hint="fr-FR" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:layout_marginTop="16dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:textSize="13sp" android:textColor="#FFB9B9C8"
+                    android:text="Hauteur de voix" />
+                <TextView android:id="@+id/v_pitch" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:textSize="13sp"
+                    android:textColor="#FFF2F2F7" android:text="1.00" />
+            </LinearLayout>
+            <SeekBar android:id="@+id/f_pitch" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:max="150" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:layout_marginTop="8dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:textSize="13sp" android:textColor="#FFB9B9C8"
+                    android:text="Vitesse de parole" />
+                <TextView android:id="@+id/v_speed" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:textSize="13sp"
+                    android:textColor="#FFF2F2F7" android:text="1.00" />
+            </LinearLayout>
+            <SeekBar android:id="@+id/f_speed" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:max="150" />
+
+            <TextView style="@style/Section" android:text="Cerveau" />
+
+            <CheckBox android:id="@+id/f_streaming" style="@style/Case"
+                android:text="Afficher et dire la reponse au fur et a mesure (conversation plus fluide)" />
+
+            <CheckBox android:id="@+id/f_native" style="@style/Case"
+                android:text="Serveur Ollama, protocole natif (recommande : reponses 6x plus rapides)" />
+
+            <TextView style="@style/Libelle"
+                android:text="Adresse du serveur. Ollama natif : http://ip:11434/api/chat ; compatible OpenAI : /v1/chat/completions" />
+            <EditText android:id="@+id/f_endpoint" style="@style/Champ"
+                android:inputType="textUri" android:hint="http://192.168.1.10:11434/v1/chat/completions" />
+
+            <TextView style="@style/Libelle"
+                android:text="Adresse de secours, essayee si la premiere ne repond pas" />
+            <EditText android:id="@+id/f_fallback" style="@style/Champ"
+                android:inputType="textUri" android:hint="http://100.96.75.126:11434/api/chat" />
+
+            <TextView style="@style/Libelle" android:text="Modele" />
+            <EditText android:id="@+id/f_model" style="@style/Champ"
+                android:inputType="text" android:hint="qwen2.5:7b-instruct" />
+
+            <TextView style="@style/Libelle" android:text="Cle d'API (vide pour un serveur local)" />
+            <EditText android:id="@+id/f_key" style="@style/Champ"
+                android:inputType="textPassword" android:hint="facultative" />
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:layout_marginTop="16dp">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+                    android:layout_weight="1" android:textSize="13sp" android:textColor="#FFB9B9C8"
+                    android:text="Fantaisie des reponses" />
+                <TextView android:id="@+id/v_temperature" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:textSize="13sp"
+                    android:textColor="#FFF2F2F7" android:text="0.80" />
+            </LinearLayout>
+            <SeekBar android:id="@+id/f_temperature" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:max="200" />
+
+            <CheckBox android:id="@+id/f_thinking" style="@style/Case"
+                android:text="Laisser le modele reflechir avant de repondre (Ollama : decoche = plus rapide)" />
+
+            <TextView style="@style/Libelle" android:text="Longueur maximale d'une reponse (jetons)" />
+            <EditText android:id="@+id/f_tokens" style="@style/Champ"
+                android:inputType="number" android:hint="512" />
+
+            <TextView style="@style/Libelle" android:text="Taille du contexte (Ollama natif ; trop grande, le modele sort de la carte graphique)" />
+            <EditText android:id="@+id/f_context" style="@style/Champ"
+                android:inputType="number" android:hint="4096" />
+
+            <TextView style="@style/Libelle" android:text="Messages d'historique envoyes au modele" />
+            <EditText android:id="@+id/f_history" style="@style/Champ"
+                android:inputType="number" android:hint="16" />
+
+            <Button
+                android:id="@+id/test_brain"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bouton_sombre"
+                android:textAllCaps="false"
+                android:textColor="#FFF2F2F7"
+                android:text="Tester le cerveau" />
+
+            <TextView
+                android:id="@+id/test_result"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone"
+                android:textSize="13sp"
+                android:textColor="#FFB9B9C8"
+                android:text="" />
+
+            <TextView style="@style/Section" android:text="Memoire" />
+
+            <CheckBox android:id="@+id/f_memory" style="@style/Case"
+                android:text="Elle retient les faits importants" />
+
+            <Button
+                android:id="@+id/forget_facts"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bouton_sombre"
+                android:textAllCaps="false"
+                android:textColor="#FFF2F2F7"
+                android:text="Oublier les faits memorises" />
+
+            <Button
+                android:id="@+id/forget_chat"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bouton_sombre"
+                android:textAllCaps="false"
+                android:textColor="#FFF2F2F7"
+                android:text="Effacer la conversation" />
+
+            <View android:layout_width="match_parent" android:layout_height="24dp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="12dp"
+        android:background="#FF0A0A12">
+
+        <Button
+            android:id="@+id/cancel"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:background="@drawable/bouton_sombre"
+            android:paddingLeft="22dp"
+            android:paddingRight="22dp"
+            android:textAllCaps="false"
+            android:textColor="#FFF2F2F7"
+            android:text="Annuler" />
+
+        <Button
+            android:id="@+id/save"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginLeft="8dp"
+            android:background="@drawable/bouton"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFFFF"
+            android:text="Enregistrer" />
+    </LinearLayout>
+</LinearLayout>
