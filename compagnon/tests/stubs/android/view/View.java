@@ -12,4 +12,6 @@ public class View {
   public boolean post(Runnable r){r.run();return true;}
   public Object getWindowToken(){return null;}
   public Drawable getDrawable(){return null;}
+  public interface OnLongClickListener { boolean onLongClick(View v); }
+  public void setOnLongClickListener(OnLongClickListener l){}
 }

@@ -1,5 +1,6 @@
 import corp.bewolf.compagnon.Brain;
 import corp.bewolf.compagnon.Json;
+import corp.bewolf.compagnon.Painter;
 import corp.bewolf.compagnon.Persona;
 import corp.bewolf.compagnon.Turn;
 
@@ -212,6 +213,31 @@ public final class CompagnonTest {
         check("texte intact", "rien a retenir", Brain.spoken("rien a retenir"));
         check("reponse nulle", "", Brain.spoken(null));
         check("memo seul", "", Brain.spoken("[MEMO] un fait"));
+
+        // --- generateur d images ---
+        check("racine nettoyee", "http://pc:8188", Painter.racine("http://pc:8188///"));
+        check("url du depot", "http://pc:8188/prompt", Painter.urlPrompt("http://pc:8188/"));
+        check("url de l histoire", "http://pc:8188/history/abc",
+                Painter.urlHistoire("http://pc:8188", "abc"));
+        check("url de l image", "http://pc:8188/view?filename=a%20b.png&subfolder=&type=output",
+                Painter.urlVue("http://pc:8188", "a b.png", "", "output"));
+        String dessin = Painter.graphe("modele.safetensors", "une fille blonde", 42L);
+        check("graphe : modele choisi", true, dessin.contains("\"ckpt_name\":\"modele.safetensors\""));
+        check("graphe : demande reprise", true, dessin.contains("une fille blonde"));
+        check("graphe : qualite ajoutee", true, dessin.contains(Painter.QUALITE));
+        check("graphe : defauts refuses", true, dessin.contains("bad hands"));
+        check("graphe : graine posee", true, dessin.contains("\"seed\":42"));
+        check("identifiant lu", "xyz-1", Painter.identifiant("{\"prompt_id\":\"xyz-1\"}"));
+        check("identifiant absent", null, Painter.identifiant("{\"autre\":1}"));
+        check("dessin pas fini", null,
+                Painter.image("{\"xyz-1\":{\"outputs\":{}}}", "xyz-1"));
+        Painter.Resultat fini = Painter.image(
+                "{\"xyz-1\":{\"outputs\":{\"7\":{\"images\":[{\"filename\":\"c_001.png\","
+                + "\"subfolder\":\"\",\"type\":\"output\"}]}}}}", "xyz-1");
+        check("image trouvee", "c_001.png", fini == null ? null : fini.fichier);
+        check("type par defaut", "output", fini == null ? null : fini.type);
+        check("erreur lisible", "modele introuvable",
+                Painter.erreur("{\"error\":{\"message\":\"modele introuvable\"}}"));
 
         // --- photo jointe au message ---
         Persona avecPhoto = new Persona();

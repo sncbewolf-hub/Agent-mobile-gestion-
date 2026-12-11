@@ -45,6 +45,7 @@ public final class ChatActivity extends Activity {
     private Store store;
     private Voice voice;
     private BrainCall brain;
+    private PaintCall painter;
     private Persona persona;
 
     private ImageView avatar;
@@ -74,6 +75,7 @@ public final class ChatActivity extends Activity {
         store = new Store(this);
         voice = new Voice(this);
         brain = new BrainCall();
+        painter = new PaintCall();
         persona = store.loadPersona();
 
         avatar = (ImageView) findViewById(R.id.avatar);
@@ -108,10 +110,19 @@ public final class ChatActivity extends Activity {
                 return false;
             }
         });
-        findViewById(R.id.photo).setOnClickListener(new View.OnClickListener() {
+        View boutonPhoto = findViewById(R.id.photo);
+        boutonPhoto.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 choisirPhoto();
+            }
+        });
+        // Appui long sur le meme bouton : au lieu de montrer une image, en demander une.
+        boutonPhoto.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View view) {
+                dessiner();
+                return true;
             }
         });
         mic.setOnClickListener(new View.OnClickListener() {
@@ -445,6 +456,69 @@ public final class ChatActivity extends Activity {
         bubble.setLayoutParams(params);
         bubbles.addView(bubble);
         return bubble;
+    }
+
+    /** Ajoute une image dans le fil, du cote du personnage, a la largeur d'une bulle. */
+    private void addImageBubble(Bitmap image) {
+        ImageView vue = new ImageView(this);
+        vue.setImageBitmap(image);
+        vue.setAdjustViewBounds(true);
+        vue.setBackgroundResource(R.drawable.bulle_elle);
+        vue.setPadding(dp(4), dp(4), dp(4), dp(4));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.gravity = Gravity.START;
+        params.topMargin = dp(6);
+        params.rightMargin = dp(48);
+        vue.setLayoutParams(params);
+        bubbles.addView(vue);
+    }
+
+    /**
+     * Demande un dessin au generateur, a partir de ce qui est ecrit dans le champ.
+     * Le texte reste visible comme une demande de l'utilisateur, l'image arrive apres.
+     */
+    private void dessiner() {
+        if (waiting) {
+            return;
+        }
+        String demande = input.getText().toString().trim();
+        if (demande.isEmpty()) {
+            Toast.makeText(this, "Ecris d'abord ce qu'elle doit dessiner.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        input.setText("");
+        hideKeyboard();
+        addBubble(true, "Dessine : " + demande);
+        scrollDown();
+        waiting = true;
+        send.setEnabled(false);
+        status.setText("Elle dessine...");
+        status.setVisibility(View.VISIBLE);
+        painter.draw(persona, demande, new PaintCall.Listener() {
+            @Override
+            public void onProgress(int secondes) {
+                status.setText("Elle dessine... " + secondes + " s");
+            }
+
+            @Override
+            public void onImage(Bitmap image) {
+                waiting = false;
+                send.setEnabled(true);
+                status.setVisibility(View.GONE);
+                addImageBubble(image);
+                scrollDown();
+            }
+
+            @Override
+            public void onFailure(String message) {
+                waiting = false;
+                send.setEnabled(true);
+                status.setText(message);
+                status.setVisibility(View.VISIBLE);
+            }
+        });
     }
 
     private void scrollDown() {

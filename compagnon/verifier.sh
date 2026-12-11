@@ -13,6 +13,7 @@ javac -encoding UTF-8 -d build/test \
   src/corp/bewolf/compagnon/Persona.java \
   src/corp/bewolf/compagnon/Turn.java \
   src/corp/bewolf/compagnon/Brain.java \
+  src/corp/bewolf/compagnon/Painter.java \
   tests/CompagnonTest.java
 java -cp build/test CompagnonTest
 javac -nowarn -encoding UTF-8 -d build/stubcheck $(find tests/stubs -name '*.java') src/corp/bewolf/compagnon/*.java

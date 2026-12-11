@@ -12,4 +12,5 @@ public class BitmapFactory {
     }
     public static Bitmap decodeStream(InputStream in) { return null; }
     public static Bitmap decodeStream(InputStream in, Rect pad, Options options) { return null; }
+    public static Bitmap decodeByteArray(byte[] data, int offset, int length) { return null; }
 }
