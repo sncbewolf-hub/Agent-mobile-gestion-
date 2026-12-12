@@ -209,6 +209,11 @@ public final class ChatActivity extends Activity {
                 dessiner(dessin);
                 return;
             }
+            String aChercher = Painter.demandeDeRecherche(saisi);
+            if (aChercher != null) {
+                seRenseigner(saisi, aChercher);
+                return;
+            }
         }
         // Une photo seule part quand meme : le modele recoit une consigne par defaut.
         final String text = saisi.isEmpty() ? Brain.LEGENDE_PHOTO : saisi;
@@ -417,6 +422,100 @@ public final class ChatActivity extends Activity {
         }
         photoEnAttente = encodee;
         dire("Photo prete (" + (encodee.length() / 1024) + " ko). Ecris un mot ou appuie sur Envoyer.");
+    }
+
+    /**
+     * Va se renseigner sur le web, puis repond avec ce qu'elle a lu.
+     * La matiere ramenee n'est pas montree : elle sert de contexte au cerveau, qui en
+     * fait une reponse dans ses mots. Les adresses lues sont citees discretement.
+     */
+    private void seRenseigner(final String messageEntier, final String sujet) {
+        input.setText("");
+        hideKeyboard();
+        voice.stopSpeaking();
+        addBubble(true, messageEntier);
+        store.addTurn(new Turn(Turn.USER, messageEntier));
+        scrollDown();
+        setWaiting(true);
+        status.setText("Elle se renseigne...");
+        status.setVisibility(View.VISIBLE);
+        painter.search(persona, sujet, new PaintCall.SearchListener() {
+            @Override
+            public void onMatiere(String matiere, List<String> sources) {
+                status.setText("Elle lit ce qu'elle a trouve...");
+                repondreAvec(messageEntier, sujet, matiere, sources);
+            }
+
+            @Override
+            public void onFailure(String message) {
+                // Faute de pages, elle repond de sa propre tete plutot que de ne rien dire.
+                status.setText(message + " Elle repond de memoire.");
+                repondreAvec(messageEntier, sujet, "", new ArrayList<String>());
+            }
+        });
+    }
+
+    /** Pose la question au cerveau, avec ce qui a ete lu sur le web en appui. */
+    private void repondreAvec(String question, String sujet, String matiere,
+                              final List<String> sources) {
+        List<Turn> history = store.recentTurns(persona.normalized().historyTurns + 4);
+        List<Turn> previous = new ArrayList<Turn>(history);
+        if (!previous.isEmpty()) {
+            previous.remove(previous.size() - 1);
+        }
+        String demande = question;
+        if (!matiere.trim().isEmpty()) {
+            String extrait = matiere.length() > 4000 ? matiere.substring(0, 4000) : matiere;
+            demande = "Voici ce que tu viens de lire sur " + sujet + " :\n" + extrait
+                    + "\n\nReponds a « " + question + " » avec ca, dans tes mots, sans citer de site.";
+        }
+        bulleEnCours = null;
+        diteJusqua = 0;
+        brain.ask(persona, store.facts(40), previous, demande, null,
+                store.souvenirs(12), "", new BrainCall.Listener() {
+            @Override
+            public void onChunk(String partiel) {
+                if (partiel == null || partiel.isEmpty()) {
+                    return;
+                }
+                if (bulleEnCours == null) {
+                    bulleEnCours = addBubble(false, partiel);
+                    status.setVisibility(View.GONE);
+                } else {
+                    bulleEnCours.setText(partiel);
+                }
+                scrollDown();
+            }
+
+            @Override
+            public void onReply(String reply, List<String> memos) {
+                setWaiting(false);
+                if (bulleEnCours != null) {
+                    bulleEnCours.setText(reply);
+                } else {
+                    addBubble(false, reply);
+                }
+                store.addTurn(new Turn(Turn.ASSISTANT, reply));
+                for (int i = 0; i < memos.size(); i++) {
+                    store.addFact(memos.get(i));
+                }
+                if (!sources.isEmpty()) {
+                    dire("Lu sur " + sources.size() + " page(s) : " + sources.get(0));
+                }
+                scrollDown();
+                bulleEnCours = null;
+                if (persona.normalized().speakReplies) {
+                    voice.speak(reply);
+                }
+            }
+
+            @Override
+            public void onFailure(String message) {
+                setWaiting(false);
+                bulleEnCours = null;
+                dire(message);
+            }
+        });
     }
 
     /** Demande confirmation, puis installe l'image dessinee comme fond du personnage. */

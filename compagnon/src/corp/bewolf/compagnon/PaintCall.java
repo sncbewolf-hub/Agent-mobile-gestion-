@@ -127,6 +127,74 @@ public final class PaintCall {
         });
     }
 
+    /** Ce que le service de recherche a ramene. */
+    public interface SearchListener {
+        void onMatiere(String matiere, java.util.List<String> sources);
+
+        void onFailure(String message);
+    }
+
+    /**
+     * Va chercher de quoi repondre sur le web. Le service lit les pages lui-meme :
+     * l'application ne recoit que du texte, qu'elle passera ensuite au cerveau.
+     */
+    public void search(final Persona rawPersona, final String question,
+                       final SearchListener listener) {
+        final Persona persona = rawPersona.normalized();
+        workers.execute(new Runnable() {
+            @Override
+            public void run() {
+                String serveur = persona.searchServer;
+                if (serveur == null || serveur.trim().isEmpty()) {
+                    echecRecherche(listener, "Aucun service de recherche configure.");
+                    return;
+                }
+                try {
+                    String json = lireLongtemps(Painter.urlRecherche(serveur, question));
+                    final String matiere = Painter.matiere(json);
+                    final java.util.List<String> sources = Painter.sources(json);
+                    if (matiere.trim().isEmpty()) {
+                        echecRecherche(listener, "Rien trouve sur ce sujet.");
+                        return;
+                    }
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            listener.onMatiere(matiere, sources);
+                        }
+                    });
+                } catch (Exception echec) {
+                    String detail = echec.getMessage();
+                    echecRecherche(listener, "La recherche a echoue"
+                            + (detail == null ? "." : " : " + detail));
+                }
+            }
+        });
+    }
+
+    private void echecRecherche(final SearchListener listener, final String message) {
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                listener.onFailure(message);
+            }
+        });
+    }
+
+    /** Lecture d'une adresse qui prend son temps : le service lit plusieurs pages. */
+    private String lireLongtemps(String adresse) throws Exception {
+        HttpURLConnection connexion = (HttpURLConnection) new URL(adresse).openConnection();
+        try {
+            connexion.setConnectTimeout(6000);
+            connexion.setReadTimeout(120000);
+            int code = connexion.getResponseCode();
+            InputStream flux = code >= 400 ? connexion.getErrorStream() : connexion.getInputStream();
+            return texte(flux);
+        } finally {
+            connexion.disconnect();
+        }
+    }
+
     private String poster(String adresse, String corps) throws Exception {
         HttpURLConnection connexion = (HttpURLConnection) new URL(adresse).openConnection();
         try {

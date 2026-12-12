@@ -268,6 +268,28 @@ public final class CompagnonTest {
                 new ArrayList<Turn>(), "Alors Dieppe ?", null, vieuxSouvenirs, "- il avait dit : je pars lundi\n");
         check("requete : souvenir transmis", true, requeteMemoire.contains("semaine difficile"));
 
+        // --- demandes de renseignement ---
+        check("recherche reconnue : article retire", "jeu de role GURPS",
+                Painter.demandeDeRecherche("Cherche le jeu de role GURPS"));
+        check("pronom et determinant retires", "scenarios fantasy",
+                Painter.demandeDeRecherche("Trouve moi des scenarios fantasy"));
+        check("sujet garde intact", "AppVision RTE",
+                Painter.demandeDeRecherche("Renseigne toi sur AppVision RTE"));
+        check("question gardee entiere", "C est quoi le GURPS",
+                Painter.demandeDeRecherche("C est quoi le GURPS"));
+        check("phrase ordinaire ecartee", null,
+                Painter.demandeDeRecherche("Comment tu vas ce soir"));
+        check("dessin non confondu avec recherche", null,
+                Painter.demandeDeRecherche("Dessine un chat"));
+        check("url de recherche", "http://pc:8200/chercher?q=jeu%20de%20role",
+                Painter.urlRecherche("http://pc:8200/", "jeu de role"));
+        String reponseService = "{\"question\":\"x\",\"sources\":[\"http://a.fr\",\"http://b.fr\"],"
+                + "\"matiere\":\"du texte lu sur les pages\"}";
+        check("sources lues", 2, Painter.sources(reponseService).size());
+        check("premiere source", "http://a.fr", Painter.sources(reponseService).get(0));
+        check("matiere lue", "du texte lu sur les pages", Painter.matiere(reponseService));
+        check("service muet", "", Painter.matiere("{\"sources\":[],\"matiere\":\"\"}"));
+
         // --- memoire longue ---
         List<String> cles = Memoire.motsCles("Je bosse sur le site RTE de Dieppe cette semaine");
         check("mots vides ecartes", false, cles.contains("cette"));

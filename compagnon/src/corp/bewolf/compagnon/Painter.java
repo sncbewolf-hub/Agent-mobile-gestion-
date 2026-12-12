@@ -1,5 +1,8 @@
 package corp.bewolf.compagnon;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Construction des echanges avec ComfyUI. Rien d'Android ici : seulement le texte des
  * requetes et la lecture des reponses, pour que tout soit verifiable hors telephone.
@@ -9,6 +12,7 @@ package corp.bewolf.compagnon;
  * sur {@code /view}.</p>
  */
 public final class Painter {
+
 
     /** Ce qu'on ajoute devant la demande, pour tirer le rendu vers le haut. */
     public static final String QUALITE =
@@ -81,6 +85,84 @@ public final class Painter {
             }
         }
         return out.toString();
+    }
+
+    /** Tournures qui annoncent qu'on veut qu'elle aille se renseigner. */
+    private static final String[] AMORCES_RECHERCHE = {
+        "cherche", "recherche", "renseigne toi sur", "renseigne-toi sur",
+        "va voir sur internet", "trouve moi", "trouve-moi", "documente toi sur",
+        "documente-toi sur", "c est quoi", "qu est ce que"
+    };
+
+    /**
+     * Ce qu'il faut aller chercher sur le web, ou null si le message n'est pas une
+     * demande de renseignement. Les amorces interrogatives gardent leur question
+     * entiere : « c'est quoi le GURPS » se cherche tel quel.
+     */
+    public static String demandeDeRecherche(String message) {
+        if (message == null) {
+            return null;
+        }
+        String brut = message.trim();
+        if (brut.isEmpty()) {
+            return null;
+        }
+        String simple = sansAccents(brut).replace("'", " ").toLowerCase();
+        for (int i = 0; i < AMORCES_RECHERCHE.length; i++) {
+            String amorce = AMORCES_RECHERCHE[i];
+            if (!simple.startsWith(amorce)) {
+                continue;
+            }
+            boolean question = amorce.startsWith("c est") || amorce.startsWith("qu est");
+            if (question) {
+                return brut;
+            }
+            String reste = brut.substring(Math.min(amorce.length(), brut.length())).trim();
+            while (reste.startsWith(":") || reste.startsWith("-") || reste.startsWith(",")) {
+                reste = reste.substring(1).trim();
+            }
+            String resteSimple = sansAccents(reste).toLowerCase();
+            for (String mot : new String[] {"moi", "nous", "sur", "des", "un", "une", "le", "la", "les"}) {
+                if (resteSimple.startsWith(mot + " ")) {
+                    reste = reste.substring(mot.length()).trim();
+                    resteSimple = sansAccents(reste).toLowerCase();
+                }
+            }
+            return reste.isEmpty() ? null : reste;
+        }
+        return null;
+    }
+
+    /** Adresse du service de recherche, a cote du generateur d'images. */
+    public static String urlRecherche(String serveur, String question) {
+        return racine(serveur) + "/chercher?q=" + encode(question == null ? "" : question.trim());
+    }
+
+    /** Les sources rendues par le service, pour les citer au personnage. */
+    public static List<String> sources(String json) {
+        List<String> out = new ArrayList<String>();
+        Object root = Json.parse(json);
+        if (root == null) {
+            return out;
+        }
+        for (int i = 0; i < 6; i++) {
+            Object valeur = Json.path(root, "sources[" + i + "]");
+            if (!(valeur instanceof String)) {
+                break;
+            }
+            out.add((String) valeur);
+        }
+        return out;
+    }
+
+    /** Le texte ramene par le service, vide s'il n'a rien trouve. */
+    public static String matiere(String json) {
+        Object root = Json.parse(json);
+        if (root == null) {
+            return "";
+        }
+        Object valeur = Json.path(root, "matiere");
+        return valeur instanceof String ? (String) valeur : "";
     }
 
     /** Racine du serveur, sans barre oblique finale. */

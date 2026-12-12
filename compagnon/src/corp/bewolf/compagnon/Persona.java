@@ -25,6 +25,8 @@ public final class Persona {
     public static final String DEFAULT_IMAGE_SERVER = "http://192.168.1.5:8188";
     /** Modele de dessin installe par defaut ; tout autre fichier de models/checkpoints convient. */
     public static final String DEFAULT_IMAGE_MODEL = "Illustrious-XL-v0.1.safetensors";
+    /** Service de recherche par defaut : sur le meme poste que le cerveau. */
+    public static final String DEFAULT_SEARCH_SERVER = "http://192.168.1.5:8200";
     /** Adresse Tailscale du meme PC : utilisee des que la premiere ne repond pas. */
     public static final String DEFAULT_FALLBACK = "http://100.96.75.126:11434/api/chat";
     /**
@@ -104,6 +106,8 @@ public final class Persona {
     public String imageServer = DEFAULT_IMAGE_SERVER;
     /** Nom du fichier de modele a charger pour dessiner, tel qu'il est dans models/checkpoints. */
     public String imageModel = DEFAULT_IMAGE_MODEL;
+    /** Adresse du service de recherche, vide si le personnage ne se renseigne pas. */
+    public String searchServer = DEFAULT_SEARCH_SERVER;
 
     public Persona() {
     }
@@ -134,6 +138,7 @@ public final class Persona {
         other.contextSize = contextSize;
         other.imageServer = imageServer;
         other.imageModel = imageModel;
+        other.searchServer = searchServer;
         return other;
     }
 
@@ -212,6 +217,7 @@ public final class Persona {
         map.put("contextSize", String.valueOf(contextSize));
         map.put("imageServer", imageServer);
         map.put("imageModel", imageModel);
+        map.put("searchServer", searchServer);
         return map;
     }
 
@@ -244,6 +250,7 @@ public final class Persona {
         p.contextSize = (int) decimal(map, "contextSize", p.contextSize);
         p.imageServer = text(map, "imageServer", p.imageServer);
         p.imageModel = text(map, "imageModel", p.imageModel);
+        p.searchServer = text(map, "searchServer", p.searchServer);
         return p;
     }
 
