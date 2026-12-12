@@ -12,4 +12,10 @@ public class Intent {
   public Intent putExtra(String k,String v){return this;}
   public Intent putExtra(String k,boolean v){return this;}
   public Uri getData(){return null;}
+  public ClipData getClipData(){return null;}
+  public static class ClipData {
+    public int getItemCount(){return 0;}
+    public Item getItemAt(int i){return null;}
+    public static class Item { public Uri getUri(){return null;} }
+  }
 }

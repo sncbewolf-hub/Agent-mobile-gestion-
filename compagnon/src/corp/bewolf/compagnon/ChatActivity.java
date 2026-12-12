@@ -380,22 +380,41 @@ public final class ChatActivity extends Activity {
     @Override
     protected void onActivityResult(int requete, int resultat, Intent donnees) {
         super.onActivityResult(requete, resultat, donnees);
-        if (requete != CHOISIR_PHOTO || resultat != RESULT_OK || donnees == null) {
+        if (requete != CHOISIR_PHOTO) {
             return;
         }
-        Uri image = donnees.getData();
+        if (resultat != RESULT_OK) {
+            // Retour sans choix : rien a dire, mais rien ne doit rester en attente.
+            return;
+        }
+        Uri image = donnees == null ? null : donnees.getData();
+        if (image == null && donnees != null && donnees.getClipData() != null
+                && donnees.getClipData().getItemCount() > 0) {
+            // Certains selecteurs rendent la photo dans le presse-papier de l'intent.
+            image = donnees.getClipData().getItemAt(0).getUri();
+        }
         if (image == null) {
+            dire("Aucune photo n'est revenue du selecteur.");
             return;
         }
         String encodee = lirePhoto(image);
         if (encodee == null) {
-            Toast.makeText(this, "Photo illisible.", Toast.LENGTH_SHORT).show();
+            dire("Photo illisible : " + (dernierEchecPhoto == null
+                    ? "format non reconnu." : dernierEchecPhoto));
             return;
         }
         photoEnAttente = encodee;
-        status.setText("Photo prete. Ecris un mot ou appuie sur Envoyer.");
+        dire("Photo prete (" + (encodee.length() / 1024) + " ko). Ecris un mot ou appuie sur Envoyer.");
+    }
+
+    /** Message visible et qui reste, plutot qu'un Toast qui passe inapercu. */
+    private void dire(String message) {
+        status.setText(message);
         status.setVisibility(View.VISIBLE);
     }
+
+    /** Raison du dernier echec de lecture de photo, pour pouvoir l'afficher. */
+    private String dernierEchecPhoto;
 
     /**
      * Lit la photo, la reduit sous {@link #COTE_MAX_PHOTO} et la rend en JPEG base64.
@@ -428,12 +447,50 @@ public final class ChatActivity extends Activity {
                 second.close();
             }
             if (bitmap == null) {
+                // Les photos du Pixel sont en HEIC : le decodeur moderne les ouvre quand
+                // l'ancien echoue.
+                bitmap = lireAutrement(image);
+            }
+            if (bitmap == null) {
+                dernierEchecPhoto = "le telephone n'a pas su ouvrir ce fichier.";
                 return null;
             }
             ByteArrayOutputStream tampon = new ByteArrayOutputStream();
             bitmap.compress(Bitmap.CompressFormat.JPEG, 85, tampon);
             bitmap.recycle();
             return Base64.encodeToString(tampon.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception echec) {
+            String detail = echec.getMessage();
+            dernierEchecPhoto = detail == null ? echec.getClass().getSimpleName() : detail;
+            return null;
+        } catch (OutOfMemoryError plusDePlace) {
+            dernierEchecPhoto = "image trop lourde pour la memoire.";
+            return null;
+        }
+    }
+
+    /** Deuxieme chance de lecture, par le decodeur d'images recent d'Android. */
+    private Bitmap lireAutrement(Uri image) {
+        try {
+            android.graphics.ImageDecoder.Source source =
+                    android.graphics.ImageDecoder.createSource(getContentResolver(), image);
+            return android.graphics.ImageDecoder.decodeBitmap(source,
+                    new android.graphics.ImageDecoder.OnHeaderDecodedListener() {
+                        @Override
+                        public void onHeaderDecoded(android.graphics.ImageDecoder decodeur,
+                                android.graphics.ImageDecoder.ImageInfo info,
+                                android.graphics.ImageDecoder.Source src) {
+                            decodeur.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+                            int cote = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                            if (cote > COTE_MAX_PHOTO) {
+                                int diviseur = Brain.echellePhoto(info.getSize().getWidth(),
+                                        info.getSize().getHeight(), COTE_MAX_PHOTO);
+                                decodeur.setTargetSize(
+                                        Math.max(1, info.getSize().getWidth() / diviseur),
+                                        Math.max(1, info.getSize().getHeight() / diviseur));
+                            }
+                        }
+                    });
         } catch (Exception echec) {
             return null;
         } catch (OutOfMemoryError plusDePlace) {
@@ -463,6 +520,38 @@ public final class ChatActivity extends Activity {
         bubble.setLayoutParams(params);
         bubbles.addView(bubble);
         return bubble;
+    }
+
+    /**
+     * Range l'image dans les photos du telephone, pour qu'elle survive a la fermeture de
+     * l'application. Rend le nom de l'album, ou null si l'enregistrement n'a pas pu se faire.
+     */
+    private String enregistrerDansLaGalerie(Bitmap image) {
+        try {
+            android.content.ContentValues champs = new android.content.ContentValues();
+            String nom = "compagnon_" + System.currentTimeMillis() + ".jpg";
+            champs.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, nom);
+            champs.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+            champs.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,
+                    android.os.Environment.DIRECTORY_PICTURES + "/Compagnon");
+            Uri destination = getContentResolver().insert(
+                    android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, champs);
+            if (destination == null) {
+                return null;
+            }
+            java.io.OutputStream sortie = getContentResolver().openOutputStream(destination);
+            if (sortie == null) {
+                return null;
+            }
+            try {
+                image.compress(Bitmap.CompressFormat.JPEG, 95, sortie);
+            } finally {
+                sortie.close();
+            }
+            return "Images/Compagnon";
+        } catch (Exception echec) {
+            return null;
+        }
     }
 
     /** Ajoute une image dans le fil, du cote du personnage, a la largeur d'une bulle. */
@@ -532,9 +621,14 @@ public final class ChatActivity extends Activity {
             public void onImage(Bitmap image) {
                 waiting = false;
                 send.setEnabled(true);
-                status.setVisibility(View.GONE);
                 addImageBubble(image);
                 scrollDown();
+                String ou = enregistrerDansLaGalerie(image);
+                if (ou == null) {
+                    status.setVisibility(View.GONE);
+                } else {
+                    dire("Image enregistree dans " + ou + ".");
+                }
             }
 
             @Override
