@@ -407,6 +407,30 @@ public final class ChatActivity extends Activity {
         dire("Photo prete (" + (encodee.length() / 1024) + " ko). Ecris un mot ou appuie sur Envoyer.");
     }
 
+    /** Demande confirmation, puis installe l'image dessinee comme fond du personnage. */
+    private void proposerCommeFond(final Uri image) {
+        if (image == null) {
+            dire("Cette image n'a pas ete rangee : impossible de la garder en fond.");
+            return;
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Mettre en fond ?")
+                .setMessage("Cette image remplacera l'arriere-plan de la conversation.")
+                .setNegativeButton("Non", null)
+                .setPositiveButton("Oui", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialogue, int bouton) {
+                        Persona modifie = store.loadPersona().copy();
+                        modifie.avatarUri = image.toString();
+                        store.savePersona(modifie);
+                        persona = modifie;
+                        applyPersona();
+                        dire("Fond change.");
+                    }
+                })
+                .show();
+    }
+
     /** Message visible et qui reste, plutot qu'un Toast qui passe inapercu. */
     private void dire(String message) {
         status.setText(message);
@@ -526,7 +550,7 @@ public final class ChatActivity extends Activity {
      * Range l'image dans les photos du telephone, pour qu'elle survive a la fermeture de
      * l'application. Rend le nom de l'album, ou null si l'enregistrement n'a pas pu se faire.
      */
-    private String enregistrerDansLaGalerie(Bitmap image) {
+    private Uri enregistrerDansLaGalerie(Bitmap image) {
         try {
             android.content.ContentValues champs = new android.content.ContentValues();
             String nom = "compagnon_" + System.currentTimeMillis() + ".jpg";
@@ -548,16 +572,26 @@ public final class ChatActivity extends Activity {
             } finally {
                 sortie.close();
             }
-            return "Images/Compagnon";
+            return destination;
         } catch (Exception echec) {
             return null;
         }
     }
 
     /** Ajoute une image dans le fil, du cote du personnage, a la largeur d'une bulle. */
+    /** Adresse de la derniere image dessinee, pour pouvoir la proposer comme fond. */
+    private Uri derniereImage;
+
     private void addImageBubble(Bitmap image) {
+        final Uri source = derniereImage;
         ImageView vue = new ImageView(this);
         vue.setImageBitmap(image);
+        vue.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                proposerCommeFond(source);
+            }
+        });
         vue.setAdjustViewBounds(true);
         vue.setBackgroundResource(R.drawable.bulle_elle);
         vue.setPadding(dp(4), dp(4), dp(4), dp(4));
@@ -623,11 +657,12 @@ public final class ChatActivity extends Activity {
                 send.setEnabled(true);
                 addImageBubble(image);
                 scrollDown();
-                String ou = enregistrerDansLaGalerie(image);
-                if (ou == null) {
+                Uri rangee = enregistrerDansLaGalerie(image);
+                derniereImage = rangee;
+                if (rangee == null) {
                     status.setVisibility(View.GONE);
                 } else {
-                    dire("Image enregistree dans " + ou + ".");
+                    dire("Rangee dans Images/Compagnon. Touche l'image pour la mettre en fond.");
                 }
             }
 
