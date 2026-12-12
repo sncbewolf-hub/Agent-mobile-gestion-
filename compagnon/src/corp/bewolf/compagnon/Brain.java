@@ -27,6 +27,15 @@ public final class Brain {
      * les faits retenus, et la consigne de memorisation.
      */
     public static String systemPrompt(Persona persona, List<String> facts) {
+        return systemPrompt(persona, facts, null, null);
+    }
+
+    /**
+     * Meme consigne, enrichie de ce que le personnage retrouve de loin : les souvenirs
+     * des conversations passees, et les echanges anciens qui parlent du sujet du jour.
+     */
+    public static String systemPrompt(Persona persona, List<String> facts,
+                                      List<String> souvenirs, String rappels) {
         Persona p = persona.normalized();
         StringBuilder out = new StringBuilder();
         out.append("Tu es ").append(p.name).append(".\n");
@@ -43,6 +52,16 @@ public final class Brain {
             for (int i = 0; i < facts.size(); i++) {
                 out.append("- ").append(facts.get(i)).append("\n");
             }
+        }
+        if (souvenirs != null && !souvenirs.isEmpty()) {
+            out.append("Ce que tu gardes de vos conversations passees :\n");
+            for (int i = 0; i < souvenirs.size(); i++) {
+                out.append("- ").append(souvenirs.get(i)).append("\n");
+            }
+        }
+        if (rappels != null && !rappels.trim().isEmpty()) {
+            out.append("Vous aviez deja parle de cela :\n").append(rappels.trim()).append("\n")
+               .append("Sers-t'en si c'est utile, sans reciter : parle comme quelqu'un qui s'en souvient.\n");
         }
         if (p.memoryEnabled) {
             out.append("Quand la personne te confie un fait durable (prenom, gout, projet, date, habitude), ")
@@ -94,6 +113,13 @@ public final class Brain {
      */
     public static String request(Persona persona, List<String> facts, List<Turn> history,
                                  String userText, String imageBase64) {
+        return request(persona, facts, history, userText, imageBase64, null, null);
+    }
+
+    /** Meme requete, avec les souvenirs lointains et les echanges retrouves. */
+    public static String request(Persona persona, List<String> facts, List<Turn> history,
+                                 String userText, String imageBase64,
+                                 List<String> souvenirs, String rappels) {
         Persona p = persona.normalized();
         StringBuilder body = new StringBuilder();
         body.append("{\"model\":").append(Json.quote(p.model));
@@ -114,7 +140,8 @@ public final class Brain {
             }
         }
         body.append(",\"messages\":[");
-        body.append("{\"role\":\"system\",\"content\":").append(Json.quote(systemPrompt(p, facts))).append("}");
+        body.append("{\"role\":\"system\",\"content\":")
+            .append(Json.quote(systemPrompt(p, facts, souvenirs, rappels))).append("}");
         List<Turn> turns = window(history, p.historyTurns);
         for (int i = 0; i < turns.size(); i++) {
             Turn turn = turns.get(i);

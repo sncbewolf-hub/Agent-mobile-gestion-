@@ -6,4 +6,5 @@ public class SQLiteDatabase {
   public long insert(String table,String n,ContentValues v){return 0;}
   public long insertWithOnConflict(String table,String n,ContentValues v,int conflict){return 0;}
   public Cursor rawQuery(String sql,String[] args){return null;}
+  public void execSQL(String sql, Object[] args){}
 }

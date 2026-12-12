@@ -44,8 +44,17 @@ public final class BrainCall {
     public void ask(final Persona rawPersona, final List<String> facts,
                     final List<Turn> history, final String userText, final String imageBase64,
                     final Listener listener) {
+        ask(rawPersona, facts, history, userText, imageBase64, null, null, listener);
+    }
+
+    /** Meme appel, avec ce que le personnage retrouve de ses conversations passees. */
+    public void ask(final Persona rawPersona, final List<String> facts,
+                    final List<Turn> history, final String userText, final String imageBase64,
+                    final List<String> souvenirs, final String rappels,
+                    final Listener listener) {
         final Persona persona = rawPersona.normalized();
-        final String body = Brain.request(persona, facts, history, userText, imageBase64);
+        final String body = Brain.request(persona, facts, history, userText, imageBase64,
+                souvenirs, rappels);
         final List<String> adresses = Brain.endpoints(persona);
         enCours = listener;
         workers.execute(new Runnable() {
@@ -121,6 +130,63 @@ public final class BrainCall {
                         @Override
                         public void run() {
                             listener.onTags(tags);
+                        }
+                    });
+                    return;
+                }
+                main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        listener.onGiveUp();
+                    }
+                });
+            }
+        });
+    }
+
+    /** Resume d'une tranche de conversation, ou abandon silencieux. */
+    public interface ResumeListener {
+        void onResume(String souvenir);
+
+        void onGiveUp();
+    }
+
+    /**
+     * Fait condenser une tranche de conversation en quelques phrases a garder.
+     * Travail de fond : un echec ne se montre pas, il se retentera plus tard.
+     */
+    public void toSouvenir(final Persona rawPersona, final String conversation,
+                           final ResumeListener listener) {
+        final Persona persona = rawPersona.normalized();
+        final StringBuilder corps = new StringBuilder();
+        corps.append("{\"model\":").append(Json.quote(persona.model));
+        corps.append(",\"stream\":false,\"think\":false,\"keep_alive\":\"30m\"");
+        corps.append(",\"options\":{\"temperature\":0.3,\"num_predict\":200,\"num_ctx\":")
+             .append(persona.contextSize).append("}");
+        corps.append(",\"messages\":[{\"role\":\"system\",\"content\":")
+             .append(Json.quote(Memoire.CONSIGNE_RESUME)).append("},");
+        corps.append("{\"role\":\"user\",\"content\":")
+             .append(Json.quote(conversation)).append("}]}");
+        final List<String> adresses = Brain.endpoints(persona);
+        workers.execute(new Runnable() {
+            @Override
+            public void run() {
+                for (int i = 0; i < adresses.size(); i++) {
+                    Tentative essai = appeler(adresses.get(i), persona, corps.toString(), false);
+                    if (!essai.reussie) {
+                        if (!essai.reseau) {
+                            break;
+                        }
+                        continue;
+                    }
+                    final String souvenir = Memoire.resumePropre(essai.reponse);
+                    if (souvenir.isEmpty()) {
+                        break;
+                    }
+                    main.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            listener.onResume(souvenir);
                         }
                     });
                     return;

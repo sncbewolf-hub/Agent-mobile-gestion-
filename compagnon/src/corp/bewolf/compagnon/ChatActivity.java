@@ -137,6 +137,7 @@ public final class ChatActivity extends Activity {
         });
 
         restoreConversation();
+        condenserSiBesoin();
     }
 
     @Override
@@ -230,7 +231,18 @@ public final class ChatActivity extends Activity {
         }
         bulleEnCours = null;
         diteJusqua = 0;
-        brain.ask(persona, store.facts(40), previous, text, photo, new BrainCall.Listener() {
+        // Ce que le personnage retrouve de loin : les souvenirs de vos conversations,
+        // et les echanges anciens qui parlent de ce dont il est question maintenant.
+        List<String> cles = Memoire.motsCles(text);
+        String rappels = Memoire.rappels(retrouverLoin(cles, previous));
+        List<String> faits = store.facts(40);
+        for (int i = 0; i < faits.size(); i++) {
+            if (Memoire.pertinence(faits.get(i), cles) > 0) {
+                store.factUsed(faits.get(i));
+            }
+        }
+        brain.ask(persona, faits, previous, text, photo, store.souvenirs(12), rappels,
+                new BrainCall.Listener() {
             @Override
             public void onChunk(String partiel) {
                 if (partiel == null || partiel.isEmpty()) {
@@ -429,6 +441,85 @@ public final class ChatActivity extends Activity {
                     }
                 })
                 .show();
+    }
+
+    /** Au-dela, une tranche de conversation merite d'etre condensee en souvenir. */
+    private static final int TOURS_PAR_SOUVENIR = 30;
+
+    /**
+     * Condense en souvenir ce qui n'a pas encore ete resume, quand il y en a assez.
+     * Se fait en arriere-plan, sans rien montrer : c'est l'affaire du personnage, pas
+     * celle de l'utilisateur. Rien n'est tente tant qu'une tranche entiere n'est pas la,
+     * pour ne pas resumer trois phrases.
+     */
+    private void condenserSiBesoin() {
+        final long depuis = store.dernierTourResume();
+        final List<Turn> tranche = store.turnsApres(depuis, TOURS_PAR_SOUVENIR);
+        if (tranche.size() < TOURS_PAR_SOUVENIR) {
+            return;
+        }
+        StringBuilder texte = new StringBuilder();
+        final long jusqua = tranche.get(tranche.size() - 1).id;
+        for (int i = 0; i < tranche.size(); i++) {
+            Turn tour = tranche.get(i);
+            if (tour.text == null || tour.text.trim().isEmpty()) {
+                continue;
+            }
+            texte.append(tour.fromUser() ? "Lui : " : "Toi : ")
+                 .append(tour.text.trim()).append("\n");
+        }
+        if (texte.length() == 0) {
+            return;
+        }
+        brain.toSouvenir(persona, texte.toString(), new BrainCall.ResumeListener() {
+            @Override
+            public void onResume(String souvenir) {
+                store.addSouvenir(souvenir, jusqua);
+            }
+
+            @Override
+            public void onGiveUp() {
+                // Tant pis : la tranche restera a resumer, on reessaiera plus tard.
+            }
+        });
+    }
+
+    /**
+     * Les echanges anciens qui parlent du sujet, hors de ceux deja envoyes.
+     * On en garde peu : trois suffisent a reveiller un souvenir, davantage noierait
+     * la consigne et couterait de la fenetre de contexte.
+     */
+    private List<Turn> retrouverLoin(List<String> cles, List<Turn> dejaEnvoyes) {
+        List<Turn> retenus = new ArrayList<Turn>();
+        if (cles.isEmpty()) {
+            return retenus;
+        }
+        long plusAncienEnvoye = Long.MAX_VALUE;
+        for (int i = 0; i < dejaEnvoyes.size(); i++) {
+            plusAncienEnvoye = Math.min(plusAncienEnvoye, dejaEnvoyes.get(i).id);
+        }
+        List<Turn> candidats = store.turnsLike(cles, 40);
+        int meilleurScore = 0;
+        for (int i = 0; i < candidats.size(); i++) {
+            Turn tour = candidats.get(i);
+            if (tour.id >= plusAncienEnvoye) {
+                continue;
+            }
+            int score = Memoire.pertinence(tour.text, cles);
+            if (score > meilleurScore) {
+                meilleurScore = score;
+            }
+        }
+        if (meilleurScore == 0) {
+            return retenus;
+        }
+        for (int i = 0; i < candidats.size() && retenus.size() < 3; i++) {
+            Turn tour = candidats.get(i);
+            if (tour.id < plusAncienEnvoye && Memoire.pertinence(tour.text, cles) >= meilleurScore) {
+                retenus.add(tour);
+            }
+        }
+        return retenus;
     }
 
     /** Message visible et qui reste, plutot qu'un Toast qui passe inapercu. */

@@ -1,5 +1,6 @@
 import corp.bewolf.compagnon.Brain;
 import corp.bewolf.compagnon.Json;
+import corp.bewolf.compagnon.Memoire;
 import corp.bewolf.compagnon.Painter;
 import corp.bewolf.compagnon.Persona;
 import corp.bewolf.compagnon.Turn;
@@ -252,6 +253,47 @@ public final class CompagnonTest {
                 "cat, orange fur, sleeping",
                 Brain.tagsPropres("- \"cat, orange fur, sleeping\""));
         check("tags : reponse vide", "", Brain.tagsPropres(""));
+        // --- la consigne porte les souvenirs ---
+        Persona avecMemoire = new Persona();
+        List<String> vieuxSouvenirs = new ArrayList<String>();
+        vieuxSouvenirs.add("Il a passe une semaine difficile sur un site a Dieppe.");
+        String consigne = Brain.systemPrompt(avecMemoire, new ArrayList<String>(),
+                vieuxSouvenirs, "- il avait dit : je pars lundi\n");
+        check("consigne : souvenir present", true, consigne.contains("semaine difficile"));
+        check("consigne : rappel present", true, consigne.contains("je pars lundi"));
+        check("consigne : invitation a ne pas reciter", true, consigne.contains("sans reciter"));
+        check("consigne sans memoire : rien d ajoute", false,
+                Brain.systemPrompt(avecMemoire, new ArrayList<String>()).contains("conversations passees"));
+        String requeteMemoire = Brain.request(avecMemoire, new ArrayList<String>(),
+                new ArrayList<Turn>(), "Alors Dieppe ?", null, vieuxSouvenirs, "- il avait dit : je pars lundi\n");
+        check("requete : souvenir transmis", true, requeteMemoire.contains("semaine difficile"));
+
+        // --- memoire longue ---
+        List<String> cles = Memoire.motsCles("Je bosse sur le site RTE de Dieppe cette semaine");
+        check("mots vides ecartes", false, cles.contains("cette"));
+        check("mot porteur garde", true, cles.contains("dieppe"));
+        check("sigle garde", true, cles.contains("bosse"));
+        check("mot court ecarte", false, cles.contains("sur"));
+        check("message vide", 0, Memoire.motsCles(null).size());
+        check("pas de doublon", 1,
+                compterOccurrences(Memoire.motsCles("Dieppe encore Dieppe"), "dieppe"));
+        check("pertinence nulle", 0,
+                Memoire.pertinence("une phrase sans rapport", Memoire.motsCles("Dieppe RTE")));
+        check("pertinence comptee", 2,
+                Memoire.pertinence("intervention RTE a Dieppe", Memoire.motsCles("Dieppe RTE")));
+        check("accents ignores dans la recherche", 1,
+                Memoire.pertinence("la reunion a Dieppe", Memoire.motsCles("réunion")));
+        List<Turn> retrouves = new ArrayList<Turn>();
+        retrouves.add(new Turn(Turn.USER, "Je pars a Dieppe lundi"));
+        retrouves.add(new Turn(Turn.ASSISTANT, "Tu m'en reparleras au retour"));
+        String rappel = Memoire.rappels(retrouves);
+        check("rappel : cote de la personne", true, rappel.contains("il avait dit : Je pars a Dieppe lundi"));
+        check("rappel : cote du personnage", true, rappel.contains("tu avais dit : Tu m'en reparleras"));
+        check("rien a rappeler", "", Memoire.rappels(new ArrayList<Turn>()));
+        check("resume nettoye", "Il part a Dieppe lundi.",
+                Memoire.resumePropre("- Il part a Dieppe lundi."));
+        check("resume vide", "", Memoire.resumePropre(""));
+
         check("demande reconnue", "un chat roux",
                 Painter.demandeDeDessin("Dessine un chat roux"));
         check("pronom enleve", "un chat roux",
@@ -352,6 +394,16 @@ public final class CompagnonTest {
                 Brain.reply("{\"choices\":[{\"message\":{\"content\":\"\",\"reasoning_content\":\"elle hesite\"}}]}"));
         check("contenu vide sans reflexion", "",
                 Brain.reply("{\"choices\":[{\"message\":{\"content\":\"\"}}]}"));
+    }
+
+    private static int compterOccurrences(List<String> liste, String valeur) {
+        int total = 0;
+        for (int i = 0; i < liste.size(); i++) {
+            if (valeur.equals(liste.get(i))) {
+                total++;
+            }
+        }
+        return total;
     }
 
     private static void check(String label, Object expected, Object actual) {

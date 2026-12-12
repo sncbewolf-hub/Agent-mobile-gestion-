@@ -21,6 +21,7 @@ Write-Output '--- 1/8 tests JVM de la logique (sans Android, sans appareil) ---'
   "$root\src\corp\bewolf\compagnon\Turn.java" `
   "$root\src\corp\bewolf\compagnon\Brain.java" `
   "$root\src\corp\bewolf\compagnon\Painter.java" `
+  "$root\src\corp\bewolf\compagnon\Memoire.java" `
   "$root\tests\CompagnonTest.java"
 CheckExit
 & "$jdk\java.exe" -cp "$root\build\test" CompagnonTest
